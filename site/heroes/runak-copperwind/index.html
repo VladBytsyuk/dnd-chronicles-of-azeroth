@@ -63,7 +63,7 @@
   .subheading { font-size: 15px; color: var(--gold); }
   .attr-edit, .skill-edit { display: grid; gap: 6px; }
   .attr-edit { grid-template-columns: minmax(85px, 1fr) minmax(48px, .55fr) minmax(102px, 1.15fr) minmax(54px, .7fr); align-items: center; }
-  .skill-edit { grid-template-columns: minmax(82px, 1fr) minmax(98px, 1fr) minmax(56px, .53fr); align-items: center; }
+  .skill-edit { grid-template-columns: minmax(0, 1fr) minmax(85px, .9fr) 49px minmax(100px, 1fr); align-items: center; }
   .attr-edit input, .skill-edit input, .skill-edit select { padding: 5px; }
   .rows { display: grid; gap: 8px; }
   .entry { margin: 0; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 7px; }
@@ -97,7 +97,6 @@
   .profile-band { grid-template-columns: var(--identity-width) minmax(0, 1fr); }
   .profile-band.has-magic { grid-template-columns: var(--identity-width) minmax(0, 1fr) var(--right-column); }
   .profile-band.has-wide-magic { grid-template-columns: var(--identity-width) minmax(0, 1fr) 36%; }
-  .profile-band.has-wide-magic .story-stack { grid-template-rows: minmax(0, 1fr) 18mm; }
   .profile-stack.portrait-stack { grid-template-rows: auto minmax(0, 1fr); }
   .mechanics-band, .metric-band, .identity-band { grid-template-columns: var(--sheet-columns); }
   .mechanics-band > .stat-columns, .identity-band > .identity-box { grid-column: span 2; }
@@ -137,7 +136,9 @@
   .qr-reference { display: grid; gap: .7mm; text-align: center; color: var(--accent-dark); font-size: 7pt; text-decoration: none; }
   .qr-reference svg { display: block; width: 31mm; height: 31mm; background: white; }
   .qr-reference span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .story-stack .bounded { font-size: 8pt; }
+  .goal-box { font-size: 8.5pt; overflow-wrap: anywhere; }
+  .goal-box .sheet-prose { font-size: inherit; }
+  .goal-box .goal-writing-line { height: 1.24em; border-bottom: .2mm solid #bac4b9; }
   .metric-box { background: var(--accent-light); }
   .metric-box { text-align: center; display: grid; align-content: center; padding: .75mm; }
   .metric-box h3 { font-size: 7.8pt; margin-bottom: .45mm; }
@@ -148,9 +149,15 @@
   .hp-numbers { font-size: 13.5pt; font-weight: 750; line-height: 1; color: var(--accent-dark); }
   .hp-box h3 { margin-bottom: 1.6mm; }
   .write { display: inline-block; border-bottom: .2mm solid #667265; min-width: 7mm; min-height: .9em; vertical-align: baseline; }
+  .resource-write-in { white-space: nowrap; }
   .stat-title { font-size: 7.5pt; color: var(--accent-dark); font-weight: 750; }
   .stat-row b { font-size: 7.2pt; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .stat-row .mark { color: var(--accent-dark); }
+  .training-mark { display: block; width: 1.8mm; height: 1.8mm; align-self: center;
+    border: .2mm solid var(--accent-dark); border-radius: 50%; }
+  .training-mark.filled, .training-mark.expertise { background: var(--accent-dark); }
+  .training-mark.expertise { border-radius: 0; transform: rotate(45deg) scale(.8); }
+  .roll-mark { display: inline-block; margin-inline-start: .35em; color: var(--accent-dark);
+    font: 750 6.5pt/1 system-ui, sans-serif; vertical-align: middle; }
   .passive-box { grid-column: 1/-1; padding: .9mm 1mm; font-size: 7.5pt; }
   .sheet h2 { font: 700 15pt/1.1 Georgia, serif; margin: 0 0 1.2mm; color: var(--accent-dark); }
   .sheet table { border-collapse: collapse; width: 100%; text-align: left; }
@@ -159,10 +166,15 @@
   .sheet td { font-size: 8pt; }
   .table-compact { table-layout: fixed; }
   .sheet .attack-table { border-collapse: separate; border-spacing: 0; }
-  .attack-table th { background: var(--section-tint, var(--accent-light)); }
   .attack-table th:first-child { border-radius: var(--subheading-radius) 0 0 var(--subheading-radius); }
   .attack-table th:last-child { border-radius: 0 var(--subheading-radius) var(--subheading-radius) 0; }
   .attack-table th:nth-child(2) { white-space: nowrap; }
+  .sheet .attack-table .attack-with-resources td { border-bottom: 0; padding-bottom: 0; }
+  .attack-with-resources { break-after: avoid; }
+  .attack-label { display: flex; align-items: center; gap: .7mm; white-space: nowrap; }
+  .attack-label > * { flex: none; }
+  .attack-label .resource-counter { margin-top: 0; }
+  .attack-label .tracker { flex-wrap: nowrap; }
   .sheet .table-compact th, .sheet .table-compact td { padding-block: .4mm; }
   .bounded {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2);
@@ -174,6 +186,17 @@
   .ability-list li { padding: .35mm 0; }
   .ability-list { columns: 2; column-gap: 2.5mm; column-rule: .16mm solid #d3d9d2; }
   .ability-list li { break-inside: avoid; }
+  .ability-list .ability-group-label { break-after: avoid; border: 0; padding: 0; }
+  .ability-list .ability-category-icon { display: none; }
+  .compact-abilities .ability-list { column-gap: 1.65mm; line-height: 1.12; }
+  .compact-abilities .ability-list li { padding: .17mm 0; }
+  .compact-abilities .ability-list .ability-group-label { display: none; }
+  .compact-abilities .ability-list .ability-category-icon {
+    display: inline-block; width: 1em; height: 1em; margin-inline-end: .25em;
+  }
+  .compact-abilities .resource-counter { margin-top: .2mm; gap: .25mm .65mm; }
+  .compact-abilities .long-tracker .track-square { display: none; }
+  .abilities-box .ability-continuation { margin-top: .7mm; }
   .magic-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm; margin: 1mm 0; }
   .magic-badges span { border-radius: 1.2mm; background: var(--accent-light); text-align: center; padding: .7mm; font-size: 7.1pt; }
   .magic-badges strong { display: block; color: var(--accent-dark); font-size: 13pt; line-height: 1; }
@@ -221,19 +244,19 @@
   .supplement .print-footer { border-top: .25mm solid var(--accent); padding-top: 1mm; }
   .writing-lines { display: grid; gap: 2mm; }
   .writing-lines span { height: 3mm; border-bottom: .2mm solid #a8b0a7; }
-  .profile-stack.story-stack { grid-template-rows: minmax(0, 1fr) 14mm; }
+  .profile-stack.story-stack { grid-template-rows: minmax(10mm, 1fr) max-content; }
   .identity-band { align-items: stretch; }
   .identity-band { grid-template-rows: minmax(0, 1fr); }
   .identity-band > .sheet-box, .identity-left > .sheet-box { height: 100%; }
   .stat-columns { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr); grid-template-rows: minmax(max-content, 1fr) repeat(3, max-content); align-items: stretch; }
-  .gear-column { grid-template-rows: minmax(29mm, auto) minmax(0, 1fr) var(--bottom-panel-height); }
+  .gear-column { grid-template-rows: max-content minmax(0, 1fr) var(--bottom-panel-height); }
   .identity-box .hero-class { font-size: 7.2pt; color: var(--accent-dark); font-weight: 750; letter-spacing: .018em; }
   .identity-box .hero-meta { font-size: 7.25pt; }
   .armor-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55mm; margin: 0 0 1.35mm; }
   .armor-chip { padding: .55mm 0; border-radius: .9mm; background: #eef0ed; text-align: center; font-size: 6.1pt; }
   .armor-chip.trained { background: var(--accent-light); color: var(--accent-dark); font-weight: 800; }
   .hp-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: .5mm; }
-  .hp-box { background: color-mix(in srgb, var(--accent-light) 80%, var(--accent)); }
+  .hp-box { background: var(--accent-light); }
   .hp-cell { min-width: 0; border-radius: 1.1mm; background: white; text-align: center; padding: .75mm .1mm .55mm; }
   .hp-cell strong { color: var(--accent-dark); display: block; font-size: 14pt; line-height: 1.05; }
   .hp-cell:first-child strong { font-weight: 850; min-height: 1.05em; }
@@ -247,39 +270,42 @@
   .save-marks { display: inline-flex; gap: .7mm; }
   .inspiration-mark .round-pip { width: 5mm; height: 5mm; }
   .stat-box { padding: 0; }
-  .stat-head, .sense-value { background: color-mix(in srgb, var(--accent-light), var(--accent) 10%); }
+  .stat-head, .sense-value { background: var(--accent-light); }
   .stat-head { padding: 1mm 1.35mm .9mm; }
   .stat-values { display: grid; grid-template-columns: 1fr 7mm; gap: 1mm; align-items: center; padding-block: .65mm .95mm; }
   .stat-values b { font-size: 17pt; line-height: 1.08; margin: 0; text-align: center; }
   .stat-values small { font-size: 8pt; text-align: center; border-left: .2mm solid var(--accent); }
-  .stat-row { display: grid; grid-template-columns: 1.8mm 5.4mm minmax(min-content,1fr); align-items: baseline;
-    column-gap: 1mm; padding: .6mm .5mm; font-size: 7pt; line-height: 1.12; }
+  .stat-row { display: grid; grid-template-columns: 1.8mm minmax(5.4mm, max-content) minmax(max-content, 1fr) auto;
+    align-items: baseline; column-gap: .55mm; padding: .6mm .5mm; font-size: 7pt; line-height: 1.12; }
   .stat-head + .stat-row { border-block: .15mm solid #b8c3b8; }
   .stat-row b { text-align: right; }
-  .stat-row > span:last-child { hyphens: none; overflow-wrap: normal; }
+  .stat-row .roll-mark { margin-inline-start: 0; align-self: center; }
   .sense-strip { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1.08fr .9fr; gap: .55mm; padding: 0; background: white; }
   .sense-value { display: grid; grid-template-rows: 1fr 5mm; align-items: center; text-align: center; padding-block: .55mm; }
   .sense-main { display: flex; justify-content: center; align-items: center; gap: .55mm; white-space: nowrap; }
   .sense-main strong { font-size: 10.7pt; line-height: 1; color: var(--accent-dark); font-variant-numeric: tabular-nums; }
   .sense-main .unit { font-size: 6.2pt; }
   .sense-value small { font-size: 6.05pt; line-height: 1.07; padding-inline: .3mm; }
-  .resource-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35mm .65mm; margin: 0 0 .65mm; }
-  .resource-line + .resource-line { border-top: .17mm solid #c7cec6; padding-top: .55mm; }
-  .resource-title { min-width: 0; display: flex; align-items: center; gap: .65mm; font-size: 7.3pt; }
-  .resource-title .sheet-icon { width: 5mm; height: 5mm; }
+  .resource-counter { display: grid; grid-template-columns: minmax(0, max-content) auto;
+    align-items: center; gap: .4mm .8mm; margin-top: .45mm; }
+  .resource-counter .track-square { width: 2.3mm; height: 2.3mm; }
+  .resource-counter .resource-caption { grid-column: 1/-1; }
   .resource-rest { display: flex; align-items: center; gap: .55mm; }
   .resource-rest .sheet-icon { width: 3.15mm; height: 3.15mm; }
-  .tracker { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: .55mm; min-width: 0; }
-  .hit-dice-line { grid-template-columns: auto minmax(0,1fr); align-items: start; gap: 1mm; }
-  .hit-dice-line .tracker { grid-column: auto; }
-  .hit-dice-line .tracker:not(.sheet-muted) { display: grid; grid-template-columns: repeat(10, 2.7mm); }
+  .tracker { display: flex; flex-wrap: wrap; align-items: center; gap: .55mm; min-width: 0; }
+  .hit-dice-line { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start;
+    gap: 1mm; margin-bottom: .65mm; font-size: 7.3pt; }
+  .hit-dice-line .tracker { display: grid; grid-template-columns: repeat(10, 2.7mm); }
   .hit-dice-line .tracker > .sheet-muted { grid-column: 1/-1; }
-  .track-square { width: 2.7mm; height: 2.7mm; border: .22mm solid var(--accent-dark); border-radius: .3mm; }
+  .track-square { flex: none; width: 2.7mm; height: 2.7mm; border: .22mm solid var(--accent-dark); border-radius: .3mm; }
   .track-square.spent { background: var(--accent-dark); }
   .wallet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6mm; margin: 0 0 .9mm; }
   .coin { border-radius: 1.05mm; background: var(--accent-light); text-align: center; padding: .65mm .15mm; font-size: 7.2pt; min-width: 0; }
   .coin strong { display: block; color: var(--accent-dark); font-size: 9pt; line-height: 1.12; }
-  .gear-subtitle, .magic-panel .spell-group-label h4 { border-radius: var(--subheading-radius); flex: none; margin: .8mm 0 .45mm; padding: .3mm .5mm; background: var(--section-tint, var(--accent-light)); font-size: 7pt; color: var(--accent-dark); }
+  .sheet .section-subtitle, .magic-panel .spell-group-label h4 {
+    border-radius: var(--subheading-radius, 1.1mm); flex: none; margin: .8mm 0 .45mm;
+    padding: .3mm .5mm; background: var(--accent-light); font-size: 7pt; color: var(--accent-dark);
+  }
   .gear-list { display: grid; gap: .35mm; font-size: 7.8pt; }
   .inventory-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5mm; border-bottom: .16mm solid #d3d9d2; }
   .inventory-pencil { min-height: 3.5mm; border-bottom: .22mm solid #bac4b9; }
@@ -291,8 +317,9 @@
   .conditions-accent { border-radius: 1.1mm; background: var(--accent-light); padding: .45mm .9mm; font-size: 8pt; }
   .artifact-panel { min-height: var(--bottom-panel-height); }
   .artifact-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 1mm; }
-  .artifact-entry .track-square { display: inline-grid; place-items: center; width: 3.2mm; height: 3.2mm;
+  .artifact-entry > .track-square { display: inline-grid; place-items: center; width: 3.2mm; height: 3.2mm;
     font-size: 8pt; line-height: 1; color: var(--accent-dark); }
+  .artifact-entry .entry-resources { grid-column: 1/-1; margin-top: -.6mm; }
   .artifact-pencil { height: 3.4mm; }
   .source-grid { display: grid; grid-template-columns: repeat(var(--source-columns), minmax(0, 1fr));
     gap: 2mm; margin: 0 0 2.5mm; break-inside: avoid; }
@@ -304,13 +331,12 @@
   .reference-heading h2 { margin: 0; }
   .reference-flow { columns: 2; column-gap: 5mm; column-rule: .2mm solid #c7cec6; }
   .reference-flow h2 { font-size: 11pt; }
-  .reference-flow :is(h2, h3) { break-after: avoid; }
-  .reference-flow .spell-rank-heading {
-    color: var(--ink); font-size: 10pt; font-weight: 800;
-  }
+  .reference-flow :is(h2, h3, h4), .reference-row > p:first-child { break-after: avoid; }
+  .sheet .reference-flow .section-subtitle { background: white; font-size: 8.5pt; }
+  .sheet .reference-flow .spell-section-subtitle { font-size: 10pt; }
   .reference-row {
     break-inside: avoid; margin: 0 0 1.15mm; padding: .65mm 1.4mm;
-    border-radius: 1.4mm; background: color-mix(in srgb, var(--accent) 14%, white);
+    border-radius: 1.4mm; background: var(--accent-light);
   }
   .reference-row p + p { margin-top: .5mm; }
   @media (max-width: 1100px) {
@@ -322,6 +348,8 @@
     .editable-choice { grid-column: 1/-1; }
     .attr-edit { grid-template-columns: minmax(70px, 1fr) 45px 91px 53px; }
     .attr-edit .check-label { font-size: 11px; }
+    .skill-edit { grid-template-columns: minmax(0, 1fr) 49px minmax(0, 1.15fr); }
+    .skill-edit > span { grid-column: 1/-1; }
   }
   @page { size: A4; margin: 7mm; }
   @media print {
@@ -370,9 +398,14 @@
     grid-column: 1/-1;
     grid-template-columns: minmax(min-content, calc((100% - var(--side-width) - var(--sheet-gap)) * .44)) minmax(0, 1fr);
   }
-  .without-spells .gear-column { grid-template-rows: minmax(0,1fr) var(--bottom-panel-height); }
+  .without-spells .gear-column { grid-template-rows: max-content var(--bottom-panel-height); }
   .wide-actions .field-side { grid-area: 3/2; }
   .field-side { grid-area: 3/2/5/3; }
+  .extend-abilities .magic-panel { align-self: start; height: var(--extended-magic-height); }
+  .extend-abilities .action-column > :is(.abilities-box, .artifact-panel) {
+    width: calc(100% + var(--side-width) + var(--sheet-gap));
+  }
+  .extend-abilities .ability-list { columns: 3; }
   .sense-strip { grid-template-columns: 1fr 1fr; }
   .spell-prep.always { background: var(--accent-dark); color: white; }
   .sheet-icon[aria-label=&quot;Реакция&quot;] { width: 1em; height: 1em; vertical-align: -.1em; }
@@ -1947,6 +1980,12 @@ const selectField = (key, label, values) => ({ key, label, type: &quot;select&qu
 const armorTraining = [[&quot;armorLight&quot;, &quot;Лёгкие&quot;], [&quot;armorMedium&quot;, &quot;Средние&quot;], [&quot;armorHeavy&quot;, &quot;Тяжёлые&quot;], [&quot;armorShield&quot;, &quot;Щиты&quot;]];
 const coins = [[&quot;gold&quot;, &quot;ЗМ&quot;, &quot;Золотые&quot;], [&quot;silver&quot;, &quot;СМ&quot;, &quot;Серебряные&quot;], [&quot;copper&quot;, &quot;ММ&quot;, &quot;Медные&quot;]];
 const recoveryOptions = [[&quot;&quot;, &quot;—&quot;], [&quot;short&quot;, &quot;Короткий отдых&quot;], [&quot;long&quot;, &quot;Долгий отдых&quot;], [&quot;either&quot;, &quot;Короткий или долгий отдых&quot;]];
+const rollOptions = [[&quot;&quot;, &quot;Без пометки&quot;], [&quot;advantage&quot;, &quot;Преимущество&quot;], [&quot;disadvantage&quot;, &quot;Помеха&quot;]];
+const rollField = selectField(&quot;roll&quot;, &quot;Бросок&quot;, rollOptions);
+const abilityCategories = [[&quot;race&quot;, &quot;Раса&quot;], [&quot;trait&quot;, &quot;Черты&quot;], [&quot;&quot;, &quot;Классовые способности&quot;]];
+const abilityTimingField = exampleChoices(textField(&quot;timing&quot;, &quot;Когда применяется&quot;),
+  [&quot;Действие&quot;, &quot;Бонусное действие&quot;, &quot;Реакция&quot;, &quot;Без действия&quot;, &quot;Постоянно&quot;, &quot;Вне боя&quot;]);
+const showReferenceQr = false;
 const references = [[&quot;abilityReference&quot;, &quot;Источник способностей&quot;, &quot;Способности&quot;],
   [&quot;traitReference&quot;, &quot;Источник черт&quot;, &quot;Черты&quot;], [&quot;artifactReference&quot;, &quot;Источник артефактов&quot;, &quot;Артефакты&quot;],
   [&quot;spellReference&quot;, &quot;Источник заклинаний&quot;, &quot;Заклинания&quot;],
@@ -1997,11 +2036,13 @@ const groups = {
   &quot;combat-fields&quot;: [
     required(intField(&quot;ac&quot;, &quot;КД&quot;)), flag(&quot;shieldWorn&quot;, &quot;Щит надет и учтён в КД&quot;),
     required(intField(&quot;speed&quot;, &quot;Скорость, фт.&quot;)), required(intField(&quot;initiative&quot;, &quot;Инициатива&quot;, -100, 100), true),
+    selectField(&quot;initiativeRoll&quot;, &quot;Бросок инициативы&quot;, rollOptions),
     required(intField(&quot;hpMax&quot;, &quot;Максимум хитов&quot;, 0, 9999)), intField(&quot;hp&quot;, &quot;Текущие хиты&quot;, 0, 9999),
     required(intField(&quot;hpTemp&quot;, &quot;Временные хиты&quot;, 0, 9999)),
     required(textField(&quot;hitDice&quot;, &quot;Кости хитов&quot;, { max: 80, placeholder: &quot;2/3 к8 или 2/3 к8; 1/2 к10&quot; })),
     required(intField(&quot;proficiency&quot;, &quot;Мастерство&quot;, 0, 100), true), required(intField(&quot;passive&quot;, &quot;Пассивное восприятие&quot;, 0, 999), true),
     required(intField(&quot;deathSuccess&quot;, &quot;Успехи от смерти&quot;, 0, 3)), required(intField(&quot;deathFailure&quot;, &quot;Провалы от смерти&quot;, 0, 3)),
+    selectField(&quot;deathRoll&quot;, &quot;Спасброски от смерти&quot;, rollOptions),
     required(intField(&quot;inspiration&quot;, &quot;Вдохновение&quot;, 0, 1)), intField(&quot;darkvision&quot;, &quot;Тёмное зрение, фт.&quot;)
   ],
   &quot;magic-fields&quot;: [
@@ -2024,6 +2065,7 @@ const groups = {
 };
 
 const pinned = { key: &quot;pinned&quot;, label: &quot;На основном листе&quot;, type: &quot;checkbox&quot; };
+const resourceTargets = [[&quot;&quot;, &quot;Способности&quot;], [&quot;attacks&quot;, &quot;Атаки&quot;], [&quot;artifacts&quot;, &quot;Артефакты&quot;]];
 const rowTypes = {
   attacks: { target: &quot;martial-rows&quot;, title: &quot;Атаки&quot;, add: &quot;Добавить атаку&quot;, item: &quot;Атака&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;hit&quot;, &quot;Попадание / СЛ&quot;, { max: 50, placeholder: &quot;=СИЛ + БМ&quot; }),
@@ -2032,24 +2074,26 @@ const rowTypes = {
     textField(&quot;note&quot;, &quot;Дальность, свойства, оружейный приём&quot;, { max: 500 }), pinned
   ] },
   abilities: { target: &quot;martial-rows&quot;, title: &quot;Способности&quot;, add: &quot;Добавить способность&quot;, item: &quot;Способность&quot;, pinDefault: true, fields: [
-    textField(&quot;name&quot;, &quot;Название&quot;), exampleChoices(textField(&quot;timing&quot;, &quot;Когда применяется&quot;),
-      [&quot;Действие&quot;, &quot;Бонусное действие&quot;, &quot;Реакция&quot;, &quot;Без действия&quot;, &quot;Постоянно&quot;, &quot;Вне боя&quot;]),
-    textField(&quot;summary&quot;, &quot;Кратко для печати&quot;, { wide: true, max: 400 }),
+    textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;category&quot;, &quot;Раздел&quot;, abilityCategories),
+    intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
+    areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;),
     textField(&quot;uses&quot;, &quot;Применения&quot;, { placeholder: &quot;2/3&quot;, max: 40 }), textField(&quot;reset&quot;, &quot;Восстановление&quot;, { max: 100 }), pinned
   ] },
-  maneuvers: { target: &quot;trait-artifact-rows&quot;, title: &quot;Оружейные приёмы&quot;, add: &quot;Добавить приём&quot;, item: &quot;Приём&quot;, fields: [
-    textField(&quot;name&quot;, &quot;Название приёма&quot;), textField(&quot;summary&quot;, &quot;Как работает&quot;, { wide: true, max: 500 })
+  maneuvers: { target: &quot;trait-artifact-rows&quot;, title: &quot;Оружейные приёмы&quot;, add: &quot;Добавить приём&quot;, item: &quot;Приём&quot;, pinDefault: true, fields: [
+    textField(&quot;name&quot;, &quot;Название приёма&quot;), abilityTimingField, areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
-  traits: { target: &quot;trait-artifact-rows&quot;, title: &quot;Черты&quot;, add: &quot;Добавить черту&quot;, item: &quot;Черта&quot;, fields: [
-    textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;source&quot;, &quot;Источник или тип&quot;),
-    textField(&quot;summary&quot;, &quot;Описание для справочника&quot;, { wide: true, max: 500 })
+  traits: { target: &quot;trait-artifact-rows&quot;, title: &quot;Черты&quot;, add: &quot;Добавить черту&quot;, item: &quot;Черта&quot;, pinDefault: true, fields: [
+    textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;source&quot;, &quot;Источник или тип&quot;), abilityTimingField,
+    areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
   artifacts: { target: &quot;trait-artifact-rows&quot;, title: &quot;Артефакты&quot;, add: &quot;Добавить артефакт&quot;, item: &quot;Артефакт&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), flag(&quot;attuned&quot;, &quot;Настроен&quot;),
-    textField(&quot;summary&quot;, &quot;Описание для справочника&quot;, { wide: true, max: 500 }), pinned
+    areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
-  resources: { target: &quot;martial-rows&quot;, title: &quot;Дополнительные ресурсы&quot;, add: &quot;Добавить ресурс&quot;, item: &quot;Ресурс&quot;, pinDefault: true, fields: [
-    textField(&quot;name&quot;, &quot;Название&quot;), intField(&quot;current&quot;, &quot;Осталось&quot;, 0, 250), intField(&quot;maximum&quot;, &quot;Максимум&quot;, 1, 250),
+  resources: { target: &quot;martial-rows&quot;, title: &quot;Счётчики ресурсов&quot;, add: &quot;Добавить счётчик&quot;, item: &quot;Счётчик&quot;, pinDefault: true, fields: [
+    textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;target&quot;, &quot;Раздел листа&quot;, resourceTargets),
+    textField(&quot;targetName&quot;, &quot;Название записи&quot;, { placeholder: &quot;Если отличается от названия счётчика&quot; }),
+    intField(&quot;current&quot;, &quot;Осталось&quot;, 0, 250), intField(&quot;maximum&quot;, &quot;Максимум&quot;, 1, 250),
     selectField(&quot;recovery&quot;, &quot;Восстановление&quot;, recoveryOptions),
     textField(&quot;reset&quot;, &quot;Примечание к восстановлению&quot;, { max: 100 }), pinned
   ] },
@@ -2063,7 +2107,7 @@ const rowTypes = {
     flag(&quot;concentration&quot;, &quot;Концентрация&quot;), flag(&quot;ritual&quot;, &quot;Ритуал&quot;),
     ...spellComponents.map(([key, label]) => flag(key, label)),
     textField(&quot;materials&quot;, &quot;Материалы&quot;, { wide: true, max: 400 }),
-    textField(&quot;summary&quot;, &quot;Кратко для печати&quot;, { wide: true, max: 500 })
+    areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;)
   ] },
   items: { target: &quot;item-rows&quot;, title: &quot;Инвентарь&quot;, add: &quot;Добавить предмет&quot;, item: &quot;Предмет&quot;, pinDefault: false, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;quantity&quot;, &quot;Количество&quot;, { max: 36 }),
@@ -2078,6 +2122,7 @@ const attrField = { type: &quot;number&quot;, min: 1, max: 30 };
 const modField = { type: &quot;number&quot;, min: -100, max: 100 };
 const boolField = { type: &quot;checkbox&quot; };
 const maxReferenceLength = 600;
+const maxTrackedResource = 20;
 let storageError = false;
 let dirty = false;
 let validationShown = false;
@@ -2120,6 +2165,7 @@ function migrateResource(row) {
   const long = /долг|продолжительн/i.test(reset);
   const inferred = short &amp;&amp; long ? &quot;either&quot; : short ? &quot;short&quot; : long ? &quot;long&quot; : &quot;&quot;;
   return { ...row,
+    targetName: row.targetName ?? row.ability,
     current: row.current ?? (ratio ? count[1] : &quot;&quot;),
     maximum: row.maximum ?? (ratio &amp;&amp; Number(count[2] || count[1]) > 0 ? count[2] || count[1] : &quot;&quot;),
     recovery: row.recovery ?? inferred,
@@ -2171,17 +2217,18 @@ function normalizeCharacter(source) {
   for (const [key] of skills) {
     const skill = plain(plain(data.skills)[key]);
     result.skills[key] = { proficiency: [&quot;0&quot;, &quot;1&quot;, &quot;2&quot;].includes(skill.proficiency) ? skill.proficiency : &quot;0&quot;,
-      override: normalizeValue(modField, skill.override) };
+      override: normalizeValue(modField, skill.override), roll: normalizeValue(rollField, skill.roll) };
   }
   for (const [key, type] of Object.entries(rowTypes)) {
     const rows = plain(data.rows)[key];
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === &quot;resources&quot; ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      if ((key === &quot;traits&quot; || key === &quot;maneuvers&quot;) &amp;&amp; row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === &quot;resources&quot; &amp;&amp; row.legacyValue &amp;&amp; values.current === &quot;&quot; &amp;&amp; values.maximum === &quot;&quot;) values.legacyValue = row.legacyValue;
       if (key === &quot;spells&quot; &amp;&amp; values.rank === &quot;0&quot;) values.preparation = &quot;&quot;;
       return values;
-    }).filter(row => type.fields.some(field => field.key !== &quot;carried&quot; &amp;&amp; (field.type === &quot;checkbox&quot;
+    }).filter(row => type.fields.some(field => ![&quot;carried&quot;, &quot;category&quot;, &quot;level&quot;, &quot;target&quot;].includes(field.key) &amp;&amp; (field.type === &quot;checkbox&quot;
       ? field.key !== &quot;pinned&quot; &amp;&amp; row[field.key] : row[field.key] !== &quot;&quot;)) || row.legacyValue) : [];
   }
   if (typeof data.portrait === &quot;string&quot; &amp;&amp; data.portrait.length < 500000 &amp;&amp;
@@ -2343,7 +2390,8 @@ function setupFields() {
     row.append(el(&quot;span&quot;, label),
       createField({ type: &quot;select&quot;, values: [[&quot;0&quot;, &quot;Обычный&quot;], [&quot;1&quot;, &quot;Владение&quot;], [&quot;2&quot;, &quot;Экспертиза&quot;]] },
         skill.proficiency, value => { skill.proficiency = value; }, &quot;Владение&quot;),
-      createField({ ...modField, placeholder: &quot;Авто&quot; }, skill.override, value => { skill.override = value; }, &quot;Бонус&quot;));
+      createField({ ...modField, placeholder: &quot;Авто&quot; }, skill.override, value => { skill.override = value; }, &quot;Бонус&quot;),
+      createField(rollField, skill.roll, value => { skill.roll = value; }));
     for (const input of row.querySelectorAll(&quot;input,select&quot;)) input.setAttribute(&quot;aria-label&quot;, label + &quot; · &quot; + input.closest(&quot;label&quot;).querySelector(&quot;span&quot;).textContent);
     return row;
   }));
@@ -2426,6 +2474,7 @@ function addRow(list, key, type, row) {
     const input = createField(field, row[field.key], value => {
       row[field.key] = value;
       if (field.key === &quot;name&quot;) legend.textContent = value || type.item;
+      if (key === &quot;abilities&quot; &amp;&amp; field.key === &quot;category&quot;) fields.querySelector('[data-field=&quot;level&quot;]').disabled = Boolean(value);
       if (key === &quot;spells&quot; &amp;&amp; field.key === &quot;rank&quot;) fields.querySelector('[data-field=&quot;preparation&quot;]').disabled = value === &quot;0&quot;;
     });
     (field.key === &quot;pinned&quot; ? actions : fields).append(input);
@@ -2440,6 +2489,7 @@ function addRow(list, key, type, row) {
   });
   actions.append(remove);
   entry.append(legend, fields, actions);
+  if (key === &quot;abilities&quot;) fields.querySelector('[data-field=&quot;level&quot;]').disabled = Boolean(row.category);
   if (key === &quot;spells&quot;) fields.querySelector('[data-field=&quot;preparation&quot;]').disabled = row.rank === &quot;0&quot;;
   if (key === &quot;attacks&quot;) entry.append(el(&quot;p&quot;, &quot;&quot;, &quot;hint attack-calculation&quot;));
   if (key === &quot;resources&quot; &amp;&amp; row.legacyValue) entry.append(el(&quot;p&quot;, &quot;Прежний счётчик: &quot; + row.legacyValue, &quot;hint&quot;));
@@ -2717,6 +2767,8 @@ function spellSlotRow(field, value) {
   if (counts &amp;&amp; current <= maximum &amp;&amp; maximum > 0 &amp;&amp; maximum <= 12) {
     pips.setAttribute(&quot;aria-label&quot;, label + &quot;: осталось &quot; + current + &quot; из &quot; + maximum);
     for (let i = 0; i < maximum; i++) pips.append(roundPip(i < maximum - current));
+  } else if (counts &amp;&amp; current <= maximum &amp;&amp; maximum > maxTrackedResource) {
+    pips.append(resourceWriteIn(maximum));
   } else {
     pips.append(el(&quot;span&quot;, value, &quot;sheet-muted&quot;));
   }
@@ -2746,15 +2798,31 @@ function actionSymbol(timing) {
   if (key === &quot;действие&quot; || key === &quot;1 действие&quot;) return &quot;◆&quot;;
   return &quot;&quot;;
 }
-function timedName(name, timing) {
+function timedName(name, timing, showAction = true) {
   const mark = actionSymbol(timing);
-  if (!mark) return name;
+  if (!mark || (!showAction &amp;&amp; mark === &quot;◆&quot;)) return name;
   const text = document.createDocumentFragment();
   text.append(mark, &quot; &quot;, name);
   return text;
 }
 
-function magicPanel(data) {
+function spellGroups(spells) {
+  const byRank = new Map();
+  for (const row of spells) {
+    if (!byRank.has(row.rank)) byRank.set(row.rank, []);
+    byRank.get(row.rank).push(row);
+  }
+  return [...byRank.values()].sort(([left], [right]) => Number(left.rank || 10) - Number(right.rank || 10));
+}
+
+function spellSections(spells) {
+  return [
+    [&quot;Всегда подготовлены&quot;, spellGroups(spells.filter(row => row.preparation === &quot;always&quot;))],
+    [&quot;Остальные заклинания&quot;, spellGroups(spells.filter(row => row.preparation !== &quot;always&quot;))]
+  ];
+}
+
+function magicPanel(data, spells) {
   if (!data.rows.spells.length) return null;
   const fields = data.fields;
   const panel = box(&quot;&quot;, [panelHeading(&quot;Заклинания&quot;, fields.spellAbility), magicBadges(fields)], &quot;magic-panel&quot;);
@@ -2765,9 +2833,8 @@ function magicPanel(data) {
     for (const field of slots) list.append(spellSlotRow(field, fields[field.key]));
     panel.append(el(&quot;h3&quot;, &quot;Ячейки&quot;), list);
   }
-  const always = data.rows.spells.filter(row => row.preparation === &quot;always&quot;)
-    .sort((a,b) => Number(a.rank || 10) - Number(b.rank || 10));
-  if (always.length) panel.append(el(&quot;h3&quot;, &quot;Всегда подготовлены&quot;), spellList(always));
+  const [alwaysLabel, always] = spells[0];
+  if (always.length) panel.append(el(&quot;h3&quot;, alwaysLabel), spellList(always.flat()));
   const limit = preparationCount(fields);
   panel.append(el(&quot;h3&quot;, &quot;Подготовка · &quot; + limit));
   const blanks = el(&quot;div&quot;, undefined, &quot;prepare-lines&quot;);
@@ -2884,7 +2951,7 @@ const headingIcons = {
   &quot;Вдохновение&quot;: &quot;flame&quot;, &quot;Скорость&quot;: &quot;boot&quot;, &quot;Пассивная внимательность&quot;: &quot;eye&quot;,
   &quot;Тёмное зрение&quot;: &quot;nightEyes&quot;, &quot;Заклинания&quot;: &quot;spark&quot;, &quot;Предыстория&quot;: &quot;scroll&quot;,
   &quot;Заметки&quot;: &quot;pencil&quot;, &quot;Заметки сессии&quot;: &quot;pencil&quot;, &quot;Цель&quot;: &quot;target&quot;,
-  &quot;Атаки&quot;: &quot;sword&quot;, &quot;Способности&quot;: &quot;wand&quot;, &quot;Артефакты&quot;: &quot;gem&quot;, &quot;Ресурсы&quot;: &quot;flask&quot;,
+  &quot;Атаки&quot;: &quot;sword&quot;, &quot;Способности&quot;: &quot;wand&quot;, &quot;Артефакты&quot;: &quot;gem&quot;, &quot;Кости хитов&quot;: &quot;heart&quot;,
   &quot;Снаряжение&quot;: &quot;pack&quot;, &quot;Состояния&quot;: &quot;pulse&quot;, &quot;Сила&quot;: &quot;weight&quot;, &quot;Ловкость&quot;: &quot;feather&quot;,
   &quot;Телосложение&quot;: &quot;lungs&quot;, &quot;Интеллект&quot;: &quot;ritual&quot;, &quot;Мудрость&quot;: &quot;scales&quot;, &quot;Харизма&quot;: &quot;mask&quot;,
   &quot;Черты&quot;: &quot;medal&quot;, &quot;Оружейные приёмы&quot;: &quot;sword&quot;, &quot;Раса&quot;: &quot;tree&quot;, &quot;Справочник персонажа&quot;: &quot;ritual&quot;
@@ -2995,11 +3062,26 @@ function profileBand(data, magic, wide) {
     }
   } else if (noteText.lead) notes.append(el(&quot;p&quot;, noteText.lead, &quot;sheet-prose&quot;));
   notes.append(ruledLines(13));
-  const goal = box(&quot;Цель&quot;, fields.goal ? [bounded(fields.goal, false, wide ? 3 : 2)] : [ruledLines(1)], &quot;pencil-box&quot;);
+  const writingLine = el(&quot;div&quot;, undefined, &quot;goal-writing-line&quot;);
+  writingLine.setAttribute(&quot;aria-hidden&quot;, &quot;true&quot;);
+  const goal = box(&quot;Цель&quot;, [
+    ...(fields.goal ? [el(&quot;p&quot;, fields.goal, &quot;sheet-prose&quot;)] : []),
+    writingLine
+  ], &quot;goal-box&quot;);
   storyStack.append(notes, goal);
   band.append(portraitStack, storyStack);
   if (magic) band.append(magic);
   return band;
+}
+
+function fitGoal(page) {
+  const goal = page.querySelector(&quot;.goal-box&quot;);
+  const bottom = goal.parentElement.getBoundingClientRect().bottom;
+  // Keep unusually wide text inside A4 while leaving room for the notes heading.
+  for (const size of [8, 7.5, 7, 6.5, 6]) {
+    if (goal.getBoundingClientRect().bottom <= bottom + 0.5) break;
+    goal.style.fontSize = size + &quot;pt&quot;;
+  }
 }
 
 const factionStandards = {
@@ -3104,6 +3186,15 @@ function saveTracks(fields) {
   return tracks;
 }
 
+function rollMark(value) {
+  const label = rollOptions.find(([key]) => key === value)?.[1];
+  const mark = el(&quot;span&quot;, value === &quot;advantage&quot; ? &quot;▲&quot; : &quot;▼&quot;, &quot;roll-mark&quot;);
+  mark.setAttribute(&quot;role&quot;, &quot;img&quot;);
+  mark.setAttribute(&quot;aria-label&quot;, label);
+  mark.title = label;
+  return mark;
+}
+
 function metricBand(fields, proficiency, initiative, passive) {
   const band = el(&quot;div&quot;, undefined, &quot;metric-band&quot;);
   const armorClass = metric(&quot;КД&quot;, fields.ac || writeSpace());
@@ -3113,8 +3204,11 @@ function metricBand(fields, proficiency, initiative, passive) {
     armorClass.append(shield);
   }
   const combat = el(&quot;div&quot;, undefined, &quot;metric-pair combat&quot;);
-  combat.append(metric(&quot;Инициатива&quot;, initiative === &quot;&quot; ? writeSpace() : signed(initiative)),
-    metric(&quot;От смерти&quot;, saveTracks(fields), &quot;&quot;, &quot;death&quot;));
+  const initiativeBox = metric(&quot;Инициатива&quot;, initiative === &quot;&quot; ? writeSpace() : signed(initiative));
+  const deathBox = metric(&quot;От смерти&quot;, saveTracks(fields), &quot;&quot;, &quot;death&quot;);
+  if (fields.initiativeRoll) initiativeBox.querySelector(&quot;.metric-value&quot;).append(rollMark(fields.initiativeRoll));
+  if (fields.deathRoll) deathBox.querySelector(&quot;h3&quot;).append(rollMark(fields.deathRoll));
+  combat.append(initiativeBox, deathBox);
   const inspiration = el(&quot;div&quot;, undefined, &quot;inspiration-mark&quot;);
   inspiration.setAttribute(&quot;aria-label&quot;, fields.inspiration === &quot;1&quot; ? &quot;Есть вдохновение&quot; : &quot;Нет вдохновения&quot;);
   inspiration.append(roundPip(fields.inspiration === &quot;1&quot;));
@@ -3131,9 +3225,13 @@ function metricBand(fields, proficiency, initiative, passive) {
   return band;
 }
 
-function statRow(label, bonus, mark = &quot;&quot;) {
+function statRow(label, bonus, proficiency, roll = &quot;&quot;) {
   const entry = el(&quot;div&quot;, undefined, &quot;stat-row&quot;);
-  entry.append(el(&quot;span&quot;, mark, &quot;mark&quot;), el(&quot;b&quot;, signed(bonus)), el(&quot;span&quot;, label));
+  const mark = el(&quot;span&quot;, undefined, &quot;training-mark&quot; + (proficiency === &quot;2&quot; ? &quot; expertise&quot; : proficiency === &quot;1&quot; ? &quot; filled&quot; : &quot;&quot;));
+  mark.setAttribute(&quot;role&quot;, &quot;img&quot;);
+  mark.setAttribute(&quot;aria-label&quot;, proficiency === &quot;2&quot; ? &quot;Экспертиза&quot; : proficiency === &quot;1&quot; ? &quot;Владение&quot; : &quot;Без владения&quot;);
+  entry.append(mark, el(&quot;b&quot;, signed(bonus)), el(&quot;span&quot;, label));
+  if (roll) entry.append(rollMark(roll));
   return entry;
 }
 
@@ -3145,11 +3243,10 @@ function statBox(data, key, label, proficiency) {
   const values = el(&quot;div&quot;, undefined, &quot;stat-values&quot;);
   values.append(el(&quot;b&quot;, signed(mod)), el(&quot;small&quot;, attr.score || &quot;—&quot;));
   head.append(blockHeading(&quot;p&quot;, label, &quot;stat-title&quot;), values);
-  const body = box(&quot;&quot;, [head, statRow(&quot;Спасбросок&quot;, save, attr.save ? &quot;●&quot; : &quot;○&quot;)], &quot;stat-box&quot;);
+  const body = box(&quot;&quot;, [head, statRow(&quot;Спасбросок&quot;, save, attr.save ? &quot;1&quot; : &quot;0&quot;)], &quot;stat-box&quot;);
   for (const [skillKey, skillLabel, stat] of skills.filter(([, , stat]) => stat === key)) {
-    const trained = data.skills[skillKey].proficiency;
-    body.append(statRow(skillLabel, skillTotal(data, skillKey, stat, proficiency),
-      trained === &quot;2&quot; ? &quot;◆&quot; : trained === &quot;1&quot; ? &quot;●&quot; : &quot;○&quot;));
+    const skill = data.skills[skillKey];
+    body.append(statRow(skillLabel, skillTotal(data, skillKey, stat, proficiency), skill.proficiency, skill.roll));
   }
   return body;
 }
@@ -3170,28 +3267,139 @@ function statColumns(data, proficiency) {
   return columns;
 }
 
-function actionColumn(data) {
+function entriesWithResources({ rows, fields }) {
+  const entries = [
+    ...rows.abilities.map(row => ({ ...row, fallback: &quot;Способность&quot;, resources: [] })),
+    ...rows.traits.map(row => ({ ...row, category: &quot;trait&quot;, fallback: &quot;Черта&quot;, resources: [] })),
+    ...rows.maneuvers.map(row => ({ ...row, category: &quot;trait&quot;, fallback: &quot;Приём&quot;, resources: [] }))
+  ];
+  const attacks = rows.attacks.map(row => ({ ...row, resources: [] }));
+  const artifacts = rows.artifacts.map(row => ({ ...row, resources: [] }));
+  const byTarget = new Map();
+  for (const [target, list] of [[&quot;&quot;, entries], [&quot;attacks&quot;, attacks], [&quot;artifacts&quot;, artifacts]]) {
+    const named = new Map();
+    for (const entry of list) {
+      if (!entry.name) continue;
+      const key = identityKey(entry.name);
+      named.set(key, named.has(key) ? null : entry);
+    }
+    byTarget.set(target, named);
+  }
+  for (const resource of rows.resources) {
+    const entry = byTarget.get(resource.target).get(identityKey(resource.targetName || resource.name));
+    if (entry) {
+      entry.resources.push(resource);
+    } else {
+      entries.push({ name: resource.name || resource.targetName, category: &quot;&quot;, fallback: &quot;Счётчик&quot;,
+        resourceOnly: true, resources: [resource] });
+    }
+  }
+  for (const ability of entries) {
+    if (!ability.resources.length &amp;&amp; ability.uses) {
+      ability.resources.push(migrateResource({ value: ability.uses, reset: ability.reset, pinned: ability.pinned }));
+    }
+  }
+  const categoryNames = {
+    race: raceLabel(fields.race, fields.gender),
+    &quot;&quot;: classLabel(fields.className, fields.gender)
+  };
+  const abilities = abilityCategories.map(([category, label]) => {
+    const group = entries.filter(row => row.category === category);
+    if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
+    return [categoryNames[category] || label, group, headingIcons[label] || headingIcons[&quot;Способности&quot;]];
+  }).filter(([, group]) => group.length);
+  return { abilities, attacks, artifacts };
+}
+
+function pinnedAbility(row) {
+  return row.pinned || row.resources.some(resource => resource.pinned);
+}
+
+function fitAbilityList(page, groups) {
+  const panel = page.querySelector(&quot;.abilities-box&quot;);
+  const list = panel.querySelector(&quot;.ability-list&quot;);
+  if (!list || !panel.clientHeight) return;
+  const entries = groups.flatMap(([label, rows, icon]) => rows.filter(pinnedAbility).map((row, index) => {
+    const item = el(&quot;li&quot;, timedName(row.name || row.fallback, row.timing, false));
+    item.append(...printedResources(row));
+    if (index) return [item];
+    const categoryIcon = sheetIcon(icon, { label });
+    categoryIcon.classList.add(&quot;ability-category-icon&quot;);
+    item.prepend(categoryIcon);
+    const heading = el(&quot;li&quot;, el(&quot;h4&quot;, label, &quot;section-subtitle&quot;), &quot;ability-group-label&quot;);
+    return [heading, item];
+  }));
+  const show = count => {
+    list.hidden = count === 0;
+    list.replaceChildren(...entries.slice(0, count).flat());
+    return panel.scrollHeight <= panel.clientHeight + 1;
+  };
+  if (show(entries.length)) return;
+
+  panel.classList.add(&quot;compact-abilities&quot;);
+  if (panel.scrollHeight <= panel.clientHeight + 1) return;
+
+  panel.querySelector(&quot;.ability-continuation&quot;).hidden = false;
+  let first = 0;
+  let last = entries.length - 1;
+  while (first < last) {
+    const middle = Math.ceil((first + last) / 2);
+    if (show(middle)) first = middle;
+    else last = middle - 1;
+  }
+  show(first);
+}
+
+function actionColumn(data, entries) {
   const column = el(&quot;div&quot;, undefined, &quot;sheet-column action-column&quot;);
-  const attacks = selectedRows(data.rows.attacks, 4, true);
+  const attacks = selectedRows(entries.attacks, 4, true);
   const attacksTable = textTable([&quot;Название&quot;, &quot;Попад.&quot;, &quot;Урон&quot;, &quot;Заметка&quot;],
     attacks.map(row => attackCell(row, data).map((value, index) => bounded(index === 0 ? timedName(value, row.timing || &quot;Действие&quot;) : value, false, 3))), [33, 14, 24, 29]);
   attacksTable.classList.add(&quot;attack-table&quot;);
+  const attackRows = Array.from(attacksTable.tBodies[0].rows);
+  for (const [index, attack] of attacks.entries()) {
+    const counters = printedResources(attack);
+    if (!counters.length) continue;
+    const row = attackRows[index];
+    row.classList.add(&quot;attack-with-resources&quot;);
+    const countersRow = el(&quot;tr&quot;);
+    countersRow.className = &quot;attack-counters&quot;;
+    const cell = countersRow.insertCell();
+    cell.colSpan = row.cells.length;
+    cell.append(...counters);
+    row.after(countersRow);
+  }
   const attacksBox = box(&quot;Атаки&quot;, [attacksTable]);
   if (!attacks.length) attacksBox.append(ruledLines(2));
-  const abilitiesBox = box(&quot;Способности&quot;, [], &quot;pencil-box&quot;);
-  const abilityRows = selectedRows(data.rows.abilities, 8);
-  if (abilityRows.length) {
-    const list = el(&quot;ul&quot;, undefined, &quot;sheet-list ability-list&quot;);
-    for (const ability of abilityRows) {
-      const row = el(&quot;li&quot;);
-      row.append(bounded(timedName(ability.name || &quot;Способность&quot;, ability.timing)));
-      list.append(row);
-    }
-    abilitiesBox.append(list);
+  const abilitiesBox = box(&quot;Способности&quot;, [], &quot;pencil-box abilities-box&quot;);
+  if (entries.abilities.some(([, rows]) => rows.some(pinnedAbility))) {
+    const continuation = el(&quot;p&quot;, &quot;Весь список в редакторе.&quot;, &quot;sheet-muted ability-continuation&quot;);
+    continuation.hidden = true;
+    abilitiesBox.append(el(&quot;ul&quot;, undefined, &quot;sheet-list ability-list&quot;), continuation);
   }
   abilitiesBox.append(ruledLines(6));
-  column.append(attacksBox, abilitiesBox, artifactPanel(data.rows.artifacts));
+  column.append(attacksBox, abilitiesBox, artifactPanel(entries.artifacts));
   return column;
+}
+
+function fitAttackCounters(page) {
+  for (const row of page.querySelectorAll(&quot;.attack-with-resources&quot;)) {
+    const countersRow = row.nextElementSibling;
+    const [counter, ...others] = countersRow.cells[0].children;
+    if (others.length || counter.querySelector(&quot;.long-tracker, .resource-caption&quot;)) continue;
+    const nameCell = row.cells[0];
+    const name = nameCell.firstElementChild;
+    const label = el(&quot;div&quot;, undefined, &quot;attack-label&quot;);
+    label.append(name, counter);
+    nameCell.append(label);
+    if (label.scrollWidth <= label.clientWidth) {
+      countersRow.remove();
+      row.classList.remove(&quot;attack-with-resources&quot;);
+    } else {
+      nameCell.replaceChildren(name);
+      countersRow.cells[0].append(counter);
+    }
+  }
 }
 
 function artifactPanel(artifacts) {
@@ -3205,6 +3413,14 @@ function artifactPanel(artifacts) {
     check.setAttribute(&quot;role&quot;, &quot;img&quot;);
     check.setAttribute(&quot;aria-label&quot;, artifact.attuned ? &quot;Настроен&quot; : &quot;Квадрат для отметки настройки&quot;);
     row.append(name, check);
+    if (artifact.resources) {
+      const counters = printedResources(artifact);
+      if (counters.length) {
+        const resources = el(&quot;div&quot;, undefined, &quot;entry-resources&quot;);
+        resources.append(...counters);
+        row.append(resources);
+      }
+    }
     list.append(row);
   }
   const panel = box(&quot;&quot;, [heading, list], &quot;artifact-panel&quot;);
@@ -3236,15 +3452,24 @@ function parseHitDice(text) {
   return dice;
 }
 
+function resourceWriteIn(maximum) {
+  const amount = el(&quot;span&quot;, undefined, &quot;resource-write-in&quot;);
+  amount.setAttribute(&quot;role&quot;, &quot;img&quot;);
+  amount.setAttribute(&quot;aria-label&quot;, &quot;Впиши остаток. Максимум &quot; + maximum);
+  amount.append(writeSpace(), &quot; / &quot; + maximum);
+  return amount;
+}
+
 function tracker(value, limit) {
-  const group = el(&quot;div&quot;, undefined, &quot;tracker&quot;);
+  if (value.maximum > maxTrackedResource) return resourceWriteIn(value.maximum);
+  const group = el(&quot;div&quot;, undefined, &quot;tracker&quot; + (value.maximum > limit ? &quot; long-tracker&quot; : &quot;&quot;));
   const shown = Math.min(value.maximum, limit);
   group.setAttribute(&quot;aria-label&quot;, &quot;Осталось &quot; + value.current + &quot; из &quot; + value.maximum);
   const spent = value.maximum - value.current;
   for (let index = 0; index < shown; index++) {
     group.append(el(&quot;span&quot;, undefined, &quot;track-square&quot; + (index < spent ? &quot; spent&quot; : &quot;&quot;)));
   }
-  if (shown < value.maximum) group.append(el(&quot;span&quot;, &quot;… &quot; + value.current + &quot;/&quot; + value.maximum, &quot;sheet-muted&quot;));
+  if (shown < value.maximum) group.append(el(&quot;span&quot;, value.current + &quot;/&quot; + value.maximum, &quot;sheet-muted&quot;));
   return group;
 }
 
@@ -3255,23 +3480,45 @@ function restIcons(recovery) {
   return output;
 }
 
-function resourceLine(row) {
-  const line = el(&quot;div&quot;, undefined, &quot;resource-line&quot; + (row.sides ? &quot; hit-dice-line&quot; : &quot;&quot;));
-  const title = el(&quot;div&quot;, undefined, &quot;resource-title&quot;);
-  if (row.sides) {
-    title.append(el(&quot;strong&quot;, &quot;К&quot; + row.sides + &quot;:&quot;));
-  } else {
-    title.append(bounded(row.name || &quot;Ресурс&quot;, true));
+function printedResources(entry) {
+  return entry.resources.filter(row => row.pinned).map(row => resourceCounter(row, entry.name));
+}
+
+function resourceCounter(row, entryName) {
+  const line = el(&quot;div&quot;, undefined, &quot;resource-counter&quot;);
+  if (row.name &amp;&amp; identityKey(row.name) !== identityKey(entryName)) {
+    line.append(el(&quot;span&quot;, row.name, &quot;sheet-muted resource-caption&quot;));
   }
-  line.append(title);
-  if (!row.sides) line.append(restIcons(row.recovery));
   const maximum = Number(row.maximum);
   const current = row.current === &quot;&quot; ? maximum : Number(row.current);
-  if (maximum &amp;&amp; current <= maximum) line.append(tracker({ current, maximum }, row.sides ? 20 : 10));
+  if (maximum &amp;&amp; current <= maximum) line.append(tracker({ current, maximum }, 10));
   else if (row.legacyValue || row.current !== &quot;&quot;) {
-    line.append(el(&quot;span&quot;, row.legacyValue || &quot;Осталось: &quot; + row.current, &quot;tracker sheet-muted&quot;));
+    line.append(el(&quot;span&quot;, row.legacyValue || &quot;Осталось: &quot; + row.current, &quot;sheet-muted&quot;));
   }
+  if (row.recovery) line.append(restIcons(row.recovery));
+  if (row.reset) line.title = row.reset;
   return line;
+}
+
+function hitDicePanel(value) {
+  const panel = box(&quot;Кости хитов&quot;);
+  const dice = parseHitDice(value);
+  for (const die of dice.slice(0, 2)) {
+    const line = el(&quot;div&quot;, undefined, &quot;hit-dice-line&quot;);
+    line.append(el(&quot;strong&quot;, &quot;К&quot; + die.sides + &quot;:&quot;), tracker(die, 20));
+    panel.append(line);
+  }
+  if (dice.length > 2) {
+    const extraDice = el(&quot;p&quot;, undefined, &quot;sheet-muted&quot;);
+    for (const [index, die] of dice.slice(2).entries()) {
+      if (index) extraDice.append(&quot; · &quot;);
+      extraDice.append(&quot;К&quot; + die.sides + &quot; &quot;, die.maximum > maxTrackedResource
+        ? resourceWriteIn(die.maximum) : die.current + &quot;/&quot; + die.maximum);
+    }
+    panel.append(extraDice);
+  }
+  if (!dice.length &amp;&amp; value) panel.append(el(&quot;p&quot;, value, &quot;sheet-muted&quot;));
+  return panel;
 }
 
 function inventorySelection(items, carried) {
@@ -3280,13 +3527,6 @@ function inventorySelection(items, carried) {
 
 function gearPanels(data) {
   const fields = data.fields;
-  const resources = box(&quot;Ресурсы&quot;);
-  const dice = parseHitDice(fields.hitDice);
-  for (const die of dice.slice(0, 2)) resources.append(resourceLine(die));
-  if (dice.length > 2) resources.append(el(&quot;p&quot;, dice.slice(2).map(die =>
-    &quot;К&quot; + die.sides + &quot; &quot; + die.current + &quot;/&quot; + die.maximum).join(&quot; · &quot;), &quot;sheet-muted&quot;));
-  if (!dice.length) resources.append(resourceLine({ sides: &quot;?&quot;, legacyValue: fields.hitDice, current: &quot;&quot; }));
-  for (const row of selectedRows(data.rows.resources, 3)) resources.append(resourceLine(row));
   const gear = box(&quot;Снаряжение&quot;, [], &quot;pencil-box&quot;);
   const wallet = el(&quot;div&quot;, undefined, &quot;wallet&quot;);
   for (const [key, abbr, label] of coins) {
@@ -3300,7 +3540,7 @@ function gearPanels(data) {
   gear.append(wallet);
   for (const [carried, label] of [[true, &quot;Надето&quot;], [false, &quot;В рюкзаке&quot;]]) {
     const group = el(&quot;div&quot;, undefined, &quot;gear-list&quot;);
-    gear.append(el(&quot;h4&quot;, label, &quot;gear-subtitle&quot;), group);
+    gear.append(el(&quot;h4&quot;, label, &quot;section-subtitle&quot;), group);
     if (carried &amp;&amp; fields.equipment) group.append(bounded(splitSheetText(fields.equipment, 66).lead, false, 2));
     const visible = inventorySelection(data.rows.items, carried);
     for (const item of visible) {
@@ -3317,23 +3557,23 @@ function gearPanels(data) {
     fields.conditions ? el(&quot;div&quot;, undefined, &quot;conditions-accent&quot;) : ruledLines(1)
   ], &quot;pencil-box conditions-box&quot;);
   if (fields.conditions) conditions.lastElementChild.append(bounded(fields.conditions));
-  return { resources, gear, conditions };
+  return { gear, conditions };
 }
 
-function mainPage(data) {
+function mainPage(data, entries, spells) {
   const page = el(&quot;article&quot;, undefined, &quot;paper main-sheet&quot;);
   const canvas = el(&quot;div&quot;, undefined, &quot;character-page&quot;);
   const fields = data.fields;
   const { proficiency, initiative, passive } = coreTotals(data);
   const mechanics = el(&quot;div&quot;, undefined, &quot;mechanics-band&quot;);
-  mechanics.append(statColumns(data, proficiency), actionColumn(data));
+  mechanics.append(statColumns(data, proficiency), actionColumn(data, entries));
   const profile = profileBand(data, null, false);
-  const { resources, gear, conditions } = gearPanels(data);
+  const { gear, conditions } = gearPanels(data);
   const column = el(&quot;div&quot;, undefined, &quot;sheet-column gear-column&quot;);
-  const magic = magicPanel(data);
+  const magic = magicPanel(data, spells);
   canvas.classList.toggle(&quot;without-spells&quot;, !magic);
   canvas.classList.toggle(&quot;wide-actions&quot;, !magic);
-  column.append(resources);
+  column.append(hitDicePanel(fields.hitDice));
   if (magic) column.append(gear);
   column.append(conditions);
   profile.append(column);
@@ -3341,7 +3581,7 @@ function mainPage(data) {
   side.classList.add(&quot;field-side&quot;);
   const metrics = metricBand(fields, proficiency, initiative, passive);
   const legend = el(&quot;p&quot;, &quot;◆ Действие　 ✦ Бонусное действие　 &quot;, &quot;action-key&quot;);
-  legend.append(timedName(&quot;Реакция&quot;, &quot;Реакция&quot;));
+  legend.append(timedName(&quot;Реакция&quot;, &quot;Реакция&quot;), &quot;　 ▲ Преимущество　 ▼ Помеха&quot;);
   canvas.append(identityBand(data), metrics, profile, mechanics, side, legend);
   page.append(canvas);
   return page;
@@ -3362,21 +3602,23 @@ function referenceEntry(title, meta, summary) {
   return row;
 }
 
-function referencePage(data, defaults) {
+function referencePage(data, abilities, spells) {
   const { fields, rows } = data;
   const sources = el(&quot;div&quot;, undefined, &quot;source-grid&quot;);
-  for (const [key, , caption] of references) {
-    const qr = referenceCode(fields[key] || defaults[key], caption);
-    if (qr) {
+  if (showReferenceQr) {
+    const defaults = defaultReferences(fields);
+    for (const [key, , caption] of references) {
+      const qr = referenceCode(fields[key] || defaults[key], caption);
+      if (!qr) continue;
       const card = el(&quot;section&quot;, undefined, &quot;source-card&quot;);
       card.dataset.source = key;
       card.append(blockHeading(&quot;h3&quot;, caption), qr);
       sources.append(card);
     }
+    sources.style.setProperty(&quot;--source-columns&quot;, Math.max(4, sources.childElementCount));
   }
 
-  sources.style.setProperty(&quot;--source-columns&quot;, Math.max(4, sources.childElementCount));
-  if (!sources.childElementCount &amp;&amp; ![rows.abilities, rows.maneuvers, rows.traits, rows.artifacts, rows.spells].some(list => list.length)) return null;
+  if (!(sources.childElementCount || abilities.length || rows.artifacts.length || rows.spells.length)) return null;
   const page = el(&quot;article&quot;, undefined, &quot;paper supplement reference-page&quot;);
   const header = el(&quot;header&quot;, undefined, &quot;reference-heading&quot;);
   header.append(blockHeading(&quot;h2&quot;, &quot;Справочник персонажа&quot;));
@@ -3384,33 +3626,35 @@ function referencePage(data, defaults) {
   if (sources.childElementCount) page.append(sources);
 
   const flow = el(&quot;div&quot;, undefined, &quot;reference-flow&quot;);
-  if (rows.abilities.length) flow.append(bookSection(&quot;Способности&quot;, ...rows.abilities.map(row =>
-    referenceEntry(timedName(row.name || &quot;Способность&quot;, row.timing), join(referenceTiming(row.timing), row.uses &amp;&amp; &quot;Применения &quot; + row.uses, row.reset), row.summary))));
-  if (rows.maneuvers.length) flow.append(bookSection(&quot;Оружейные приёмы&quot;, ...rows.maneuvers.map(row =>
-    referenceEntry(row.name || &quot;Приём&quot;, &quot;&quot;, row.summary))));
-  if (rows.traits.length) flow.append(bookSection(&quot;Черты&quot;, ...rows.traits.map(row =>
-    referenceEntry(row.name || &quot;Черта&quot;, row.source, row.summary))));
+  if (abilities.length) {
+    const section = bookSection(&quot;Способности&quot;);
+    for (const [label, entries] of abilities) {
+      section.append(el(&quot;h3&quot;, label, &quot;section-subtitle&quot;));
+      for (const row of entries) {
+        section.append(referenceEntry(timedName(row.name || row.fallback, row.timing),
+          join(row.source, referenceTiming(row.timing)), row.summary));
+      }
+    }
+    flow.append(section);
+  }
   if (rows.artifacts.length) flow.append(bookSection(&quot;Артефакты&quot;, ...rows.artifacts.map(row =>
     referenceEntry(row.name || &quot;Артефакт&quot;, &quot;&quot;, row.summary))));
 
   if (rows.spells.length) {
-    const circles = new Map();
-    for (const spell of rows.spells) {
-      const rank = spell.rank || &quot;10&quot;;
-      if (!circles.has(rank)) circles.set(rank, []);
-      circles.get(rank).push(spell);
-    }
     const section = bookSection(&quot;Заклинания&quot;);
-    for (const [key, spells] of [...circles.entries()].sort(([left], [right]) => Number(left) - Number(right))) {
-      const rank = key === &quot;10&quot; ? &quot;Круг не указан&quot; : spellRank(spells[0]);
-      section.append(el(&quot;h3&quot;, rank, &quot;spell-rank-heading&quot;));
-      for (const spell of spells) {
-        const components = spellComponents.filter(([flag]) => spell[flag] || (flag === &quot;material&quot; &amp;&amp; spell.materials))
-          .map(([, label]) => label.split(&quot; &quot;)[0]).join(&quot;, &quot;);
-        section.append(referenceEntry(timedName(spell.name || spell.english || &quot;Заклинание&quot;, spell.timing),
-          join(spell.name &amp;&amp; spell.english, referenceTiming(spell.timing), components &amp;&amp; &quot;Компоненты: &quot; + components,
-            spell.materials &amp;&amp; &quot;Материалы: &quot; + spell.materials,
-            spell.concentration &amp;&amp; &quot;Концентрация&quot;, spell.ritual &amp;&amp; &quot;Ритуал&quot;), spell.summary));
+    for (const [label, ranks] of spells) {
+      if (!ranks.length) continue;
+      section.append(el(&quot;h3&quot;, label, &quot;section-subtitle spell-section-subtitle&quot;));
+      for (const rank of ranks) {
+        section.append(el(&quot;h4&quot;, spellRank(rank[0]) || &quot;Круг не указан&quot;, &quot;section-subtitle&quot;));
+        for (const spell of rank) {
+          const components = spellComponents.filter(([flag]) => spell[flag] || (flag === &quot;material&quot; &amp;&amp; spell.materials))
+            .map(([, label]) => label.split(&quot; &quot;)[0]).join(&quot;, &quot;);
+          section.append(referenceEntry(timedName(spell.name || spell.english || &quot;Заклинание&quot;, spell.timing),
+            join(spell.name &amp;&amp; spell.english, referenceTiming(spell.timing), components &amp;&amp; &quot;Компоненты: &quot; + components,
+              spell.materials &amp;&amp; &quot;Материалы: &quot; + spell.materials,
+              spell.concentration &amp;&amp; &quot;Концентрация&quot;, spell.ritual &amp;&amp; &quot;Ритуал&quot;), spell.summary));
+        }
       }
     }
     flow.append(section);
@@ -3425,7 +3669,7 @@ function printTheme(className) {
     const channel = parseInt(color.slice(index, index + 2), 16);
     return Math.round(channel * (1 - weight) + target * weight).toString(16).padStart(2, &quot;0&quot;);
   }).join(&quot;&quot;);
-  return [mix(0, color === &quot;#FFFFFF&quot; ? .4 : .24), mix(255, .83), mix(0, .73)];
+  return [mix(0, color === &quot;#FFFFFF&quot; ? .4 : .24), color === &quot;#FFFFFF&quot; ? &quot;#ebebeb&quot; : mix(255, .83), mix(0, .73)];
 }
 
 function sheetRequirements(data) {
@@ -3442,7 +3686,7 @@ function sheetRequirements(data) {
     }
   }
   if (!data.portrait) missing.push({ label: &quot;Портрет&quot;, control: byId(&quot;portrait&quot;) });
-  for (const [key, label] of references) {
+  for (const [key, label] of showReferenceQr ? references : []) {
     const value = data.fields[key];
     const url = safeReference(value);
     if (value &amp;&amp; (!url || url.href.length > maxReferenceLength)) {
@@ -3474,23 +3718,42 @@ function markRequirements(missing) {
 // Shared by the editor preview and the public character sheet.
 function renderCharacterSheet(source, sheet, warning = null) {
   const data = normalizeCharacter(source);
-  const page = mainPage(data);
-  const reference = referencePage(data, defaultReferences(data.fields));
+  const entries = entriesWithResources(data);
+  const referenceAbilities = entries.abilities.map(([label, rows]) => [label, rows.filter(row => !row.resourceOnly)])
+    .filter(([, rows]) => rows.length);
+  const spells = spellSections(data.rows.spells);
+  const page = mainPage(data, entries, spells);
+  const reference = referencePage(data, referenceAbilities, spells);
   const [accent, light, dark] = printTheme(data.fields.className);
   sheet.style.setProperty(&quot;--accent&quot;, accent);
   sheet.style.setProperty(&quot;--accent-light&quot;, light);
-  sheet.style.setProperty(&quot;--section-tint&quot;, light.toLowerCase() === &quot;#ffffff&quot; ? &quot;#ebebeb&quot; : light);
   sheet.style.setProperty(&quot;--accent-dark&quot;, dark);
   sheet.toggleAttribute(&quot;data-incomplete&quot;, Boolean(warning?.textContent));
   sheet.replaceChildren(...[page, reference, warning].filter(Boolean));
+  fitGoal(page);
   const magic = page.querySelector(&quot;.magic-panel&quot;);
+  const canvas = page.querySelector(&quot;.character-page&quot;);
+  const canvasStyle = getComputedStyle(canvas);
+  const scale = canvas.getBoundingClientRect().height / parseFloat(canvasStyle.height);
+  let magicBottom = Infinity;
   if (magic &amp;&amp; magic.clientHeight) {
     const style = getComputedStyle(magic);
-    const contentBottom = magic.lastElementChild.getBoundingClientRect().bottom
-      + parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
+    magicBottom = magic.lastElementChild.getBoundingClientRect().bottom
+      + (parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth)) * scale;
     const upperBandBottom = page.querySelector(&quot;.conditions-box&quot;).getBoundingClientRect().bottom;
-    magic.closest(&quot;.character-page&quot;).classList.toggle(&quot;wide-actions&quot;, contentBottom <= upperBandBottom);
+    canvas.classList.toggle(&quot;wide-actions&quot;, magicBottom <= upperBandBottom);
   }
+  fitAttackCounters(page);
+  const abilityPanel = page.querySelector(&quot;.abilities-box&quot;);
+  const gap = parseFloat(canvasStyle.rowGap);
+  const magicLimit = abilityPanel.getBoundingClientRect().top - gap * scale;
+  if (magic &amp;&amp; !canvas.classList.contains(&quot;wide-actions&quot;) &amp;&amp; abilityPanel.querySelector(&quot;.ability-list&quot;)
+      &amp;&amp; magicBottom <= magicLimit) {
+    const height = (magicLimit - magic.getBoundingClientRect().top) / scale;
+    canvas.style.setProperty(&quot;--extended-magic-height&quot;, height + &quot;px&quot;);
+    canvas.classList.add(&quot;extend-abilities&quot;);
+  }
+  fitAbilityList(page, entries.abilities);
   if (warning &amp;&amp; magic &amp;&amp; magic.scrollHeight > magic.clientHeight + 1) {
     const message = &quot;Блок магии выходит за границы A4. Проверь лимит подготовки и список всегда подготовленных.&quot;;
     warning.textContent = message;
@@ -3504,9 +3767,11 @@ function renderPreview() {
   const data = normalizeCharacter(character);
   const missing = sheetRequirements(data);
   if (validationShown) markRequirements(missing);
-  const defaults = defaultReferences(data.fields);
-  for (const input of byId(&quot;source-fields&quot;).querySelectorAll(&quot;input[data-field]&quot;)) {
-    input.placeholder = defaults[input.dataset.field];
+  if (showReferenceQr) {
+    const defaults = defaultReferences(data.fields);
+    for (const input of byId(&quot;source-fields&quot;).querySelectorAll(&quot;input[data-field]&quot;)) {
+      input.placeholder = defaults[input.dataset.field];
+    }
   }
   refreshAttackCalculations(data);
   const warning = el(&quot;p&quot;, missing.length ? &quot;Для печати заполни: &quot; + missing.map(item => item.label).join(&quot;, &quot;) + &quot;.&quot; : &quot;&quot;, &quot;print-warning&quot;);
