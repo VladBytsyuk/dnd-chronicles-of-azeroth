@@ -173,7 +173,7 @@
   .attack-with-resources { break-after: avoid; }
   .attack-label { display: flex; align-items: center; gap: .7mm; white-space: nowrap; }
   .attack-label > * { flex: none; }
-  .attack-label .resource-counter { margin-top: 0; }
+  .attack-label .resource-counter { flex: 1 0 max-content; margin-top: 0; }
   .attack-label .tracker { flex-wrap: nowrap; }
   .sheet .table-compact th, .sheet .table-compact td { padding-block: .4mm; }
   .bounded {
@@ -195,7 +195,6 @@
     display: inline-block; width: 1em; height: 1em; margin-inline-end: .25em;
   }
   .compact-abilities .resource-counter { margin-top: .2mm; gap: .25mm .65mm; }
-  .compact-abilities .long-tracker .track-square { display: none; }
   .abilities-box .ability-continuation { margin-top: .7mm; }
   .magic-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm; margin: 1mm 0; }
   .magic-badges span { border-radius: 1.2mm; background: var(--accent-light); text-align: center; padding: .7mm; font-size: 7.1pt; }
@@ -225,7 +224,6 @@
   .spell-prep.prepared, .spell-prep.always { background: var(--accent-light); }
   .slot-pips { display: flex; gap: .65mm; flex-wrap: wrap; align-items: center; }
   .round-pip { display: inline-block; flex: none; border: .23mm solid var(--accent-dark); border-radius: 50%; width: 3.15mm; height: 3.15mm; }
-  .round-pip.filled { background: var(--accent-dark); }
   .slot-pips .round-pip { width: 2.65mm; height: 2.65mm; }
   .print-footer { margin: 0; font-size: 7pt; color: #404b40; min-width: 0; }
   .print-footer a { color: inherit; }
@@ -248,6 +246,7 @@
   .identity-band { align-items: stretch; }
   .identity-band { grid-template-rows: minmax(0, 1fr); }
   .identity-band > .sheet-box, .identity-left > .sheet-box { height: 100%; }
+  .identity-band > .hp-box { width: var(--side-width); justify-self: end; }
   .stat-columns { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr); grid-template-rows: minmax(max-content, 1fr) repeat(3, max-content); align-items: stretch; }
   .gear-column { grid-template-rows: max-content minmax(0, 1fr) var(--bottom-panel-height); }
   .identity-box .hero-class { font-size: 7.2pt; color: var(--accent-dark); font-weight: 750; letter-spacing: .018em; }
@@ -257,10 +256,20 @@
   .armor-chip.trained { background: var(--accent-light); color: var(--accent-dark); font-weight: 800; }
   .hp-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: .5mm; }
   .hp-box { background: var(--accent-light); }
-  .hp-cell { min-width: 0; border-radius: 1.1mm; background: white; text-align: center; padding: .75mm .1mm .55mm; }
-  .hp-cell strong { color: var(--accent-dark); display: block; font-size: 14pt; line-height: 1.05; }
-  .hp-cell:first-child strong { font-weight: 850; min-height: 1.05em; }
+  .hp-cell { display: grid; grid-template-rows: 14.7pt auto; min-width: 0; border-radius: 1.1mm;
+    background: white; text-align: center; padding: .5mm .1mm .35mm; }
+  .hp-cell:not(:first-child) { padding-inline: .75mm; }
+  .hp-cell strong { align-self: center; color: var(--accent-dark); font-size: 14pt; line-height: 1.05; }
+  .hp-cell:first-child strong { font-weight: 850; }
   .hp-cell span { font-size: 6.2pt; color: var(--accent-dark); white-space: nowrap; }
+  .hp-box.with-hit-dice { display: grid; grid-template-rows: auto auto 1fr; padding-block: .45mm 0; }
+  .hp-box.with-hit-dice > h3 { margin-bottom: 0; }
+  .with-hit-dice .hp-grid { grid-template-columns: 1.4fr 1fr 1fr; }
+  .with-hit-dice .hp-cell:not(:first-child) strong { font-size: 12pt; }
+  .hp-dice { display: grid; align-content: center; gap: .3mm; }
+  .hp-dice .hit-dice-line { align-items: center; margin: 0; font-size: 6.4pt; }
+  .hp-dice .hit-dice-line .tracker { grid-template-columns: repeat(10, 2.15mm); gap: .35mm; }
+  .hp-dice .track-square { width: 2.15mm; height: 2.15mm; }
   .sheet-icon { width: 3.4mm; height: 3.4mm; flex: none; color: var(--accent-dark); vertical-align: middle; }
   .sheet .heading-icon { width: 1em; height: 1em; margin-right: .24em; vertical-align: calc(.5cap - .5em); color: currentColor; }
   .heading-icon path { stroke-width: 2; }
@@ -286,19 +295,20 @@
   .sense-main strong { font-size: 10.7pt; line-height: 1; color: var(--accent-dark); font-variant-numeric: tabular-nums; }
   .sense-main .unit { font-size: 6.2pt; }
   .sense-value small { font-size: 6.05pt; line-height: 1.07; padding-inline: .3mm; }
-  .resource-counter { display: grid; grid-template-columns: minmax(0, max-content) auto;
+  .resource-counter { display: grid; grid-template-columns: minmax(0, 1fr) auto;
     align-items: center; gap: .4mm .8mm; margin-top: .45mm; }
+  .resource-counter > .tracker { justify-content: flex-start; }
+  .resource-counter > .write { justify-self: start; }
   .resource-counter .track-square { width: 2.3mm; height: 2.3mm; }
   .resource-counter .resource-caption { grid-column: 1/-1; }
-  .resource-rest { display: flex; align-items: center; gap: .55mm; }
-  .resource-rest .sheet-icon { width: 3.15mm; height: 3.15mm; }
+  .resource-rest { display: flex; place-self: center end; align-items: center; gap: .55mm; }
+  .resource-rest .sheet-icon { display: block; width: 3.15mm; height: 3.15mm; }
   .tracker { display: flex; flex-wrap: wrap; align-items: center; gap: .55mm; min-width: 0; }
   .hit-dice-line { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start;
     gap: 1mm; margin-bottom: .65mm; font-size: 7.3pt; }
   .hit-dice-line .tracker { display: grid; grid-template-columns: repeat(10, 2.7mm); }
   .hit-dice-line .tracker > .sheet-muted { grid-column: 1/-1; }
   .track-square { flex: none; width: 2.7mm; height: 2.7mm; border: .22mm solid var(--accent-dark); border-radius: .3mm; }
-  .track-square.spent { background: var(--accent-dark); }
   .wallet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6mm; margin: 0 0 .9mm; }
   .coin { border-radius: 1.05mm; background: var(--accent-light); text-align: center; padding: .65mm .15mm; font-size: 7.2pt; min-width: 0; }
   .coin strong { display: block; color: var(--accent-dark); font-size: 9pt; line-height: 1.12; }
@@ -399,6 +409,8 @@
     grid-template-columns: minmax(min-content, calc((100% - var(--side-width) - var(--sheet-gap)) * .44)) minmax(0, 1fr);
   }
   .without-spells .gear-column { grid-template-rows: max-content var(--bottom-panel-height); }
+  .hit-dice-in-hp .gear-column { grid-template-rows: minmax(0, 1fr) var(--bottom-panel-height); }
+  .hit-dice-in-hp.without-spells .gear-column { grid-template-rows: var(--bottom-panel-height); }
   .wide-actions .field-side { grid-area: 3/2; }
   .field-side { grid-area: 3/2/5/3; }
   .extend-abilities .magic-panel { align-self: start; height: var(--extended-magic-height); }
@@ -410,6 +422,7 @@
   .spell-prep.always { background: var(--accent-dark); color: white; }
   .sheet-icon[aria-label=&quot;Реакция&quot;] { width: 1em; height: 1em; vertical-align: -.1em; }
   .action-key { border: .22mm solid black; background: white; text-align: center; padding: .7mm; font-size: 7pt; }
+  .action-key .sheet-icon { width: 1em; height: 1em; }
   .prepare-lines { display: grid; grid-auto-rows: 4.7mm; }
   .prepare-lines > div { border-bottom: .2mm solid #859288; }
   .magic-panel > h3 { margin-top: 1.6mm; }
@@ -1973,6 +1986,7 @@ const textField = (key, label, options = {}) => ({ key, label, type: &quot;text&
 const intField = (key, label, min = 0, max = 999, placeholder = &quot;&quot;) =>
   ({ key, label, type: &quot;number&quot;, min, max, placeholder });
 const areaField = (key, label) => ({ key, label, type: &quot;textarea&quot;, max: 40000, wide: true });
+const legacyField = field => ({ ...field, legacy: true });
 const exampleChoices = (field, choices) => ({ ...field, suggestions: choices });
 const required = (field, auto = false) => ({ ...field, required: true, auto });
 const flag = (key, label) => ({ key, label, type: &quot;checkbox&quot; });
@@ -2021,7 +2035,7 @@ const spellComponents = [[&quot;verbal&quot;, &quot;В · вербальный&q
 const preparationOptions = [[&quot;&quot;, &quot;Отметить карандашом&quot;], [&quot;prepared&quot;, &quot;Подготовлено&quot;],
   [&quot;always&quot;, &quot;Всегда подготовлено&quot;]];
 const slotFields = Array.from({length: 9}, (_, index) => textField(&quot;slot&quot; + (index + 1),
-  &quot;Ячейки &quot; + (index + 1) + &quot; круга&quot;, { max: 9, placeholder: &quot;2/4&quot; }));
+  &quot;Ячейки &quot; + (index + 1) + &quot; круга&quot;, { max: 9, placeholder: &quot;4&quot; }));
 const groups = {
   &quot;identity-fields&quot;: [
     required(textField(&quot;name&quot;, &quot;Имя героя&quot;, { wide: true, max: 96 })),
@@ -2037,13 +2051,13 @@ const groups = {
     required(intField(&quot;ac&quot;, &quot;КД&quot;)), flag(&quot;shieldWorn&quot;, &quot;Щит надет и учтён в КД&quot;),
     required(intField(&quot;speed&quot;, &quot;Скорость, фт.&quot;)), required(intField(&quot;initiative&quot;, &quot;Инициатива&quot;, -100, 100), true),
     selectField(&quot;initiativeRoll&quot;, &quot;Бросок инициативы&quot;, rollOptions),
-    required(intField(&quot;hpMax&quot;, &quot;Максимум хитов&quot;, 0, 9999)), intField(&quot;hp&quot;, &quot;Текущие хиты&quot;, 0, 9999),
-    required(intField(&quot;hpTemp&quot;, &quot;Временные хиты&quot;, 0, 9999)),
-    required(textField(&quot;hitDice&quot;, &quot;Кости хитов&quot;, { max: 80, placeholder: &quot;2/3 к8 или 2/3 к8; 1/2 к10&quot; })),
+    required(intField(&quot;hpMax&quot;, &quot;Максимум хитов&quot;, 0, 9999)), legacyField(intField(&quot;hp&quot;, &quot;Текущие хиты&quot;, 0, 9999)),
+    legacyField(intField(&quot;hpTemp&quot;, &quot;Временные хиты&quot;, 0, 9999)),
+    required(textField(&quot;hitDice&quot;, &quot;Кости хитов&quot;, { max: 80, placeholder: &quot;3 к8 или 3 к8; 2 к10&quot; })),
     required(intField(&quot;proficiency&quot;, &quot;Мастерство&quot;, 0, 100), true), required(intField(&quot;passive&quot;, &quot;Пассивное восприятие&quot;, 0, 999), true),
-    required(intField(&quot;deathSuccess&quot;, &quot;Успехи от смерти&quot;, 0, 3)), required(intField(&quot;deathFailure&quot;, &quot;Провалы от смерти&quot;, 0, 3)),
+    legacyField(intField(&quot;deathSuccess&quot;, &quot;Успехи от смерти&quot;, 0, 3)), legacyField(intField(&quot;deathFailure&quot;, &quot;Провалы от смерти&quot;, 0, 3)),
     selectField(&quot;deathRoll&quot;, &quot;Спасброски от смерти&quot;, rollOptions),
-    required(intField(&quot;inspiration&quot;, &quot;Вдохновение&quot;, 0, 1)), intField(&quot;darkvision&quot;, &quot;Тёмное зрение, фт.&quot;)
+    legacyField(intField(&quot;inspiration&quot;, &quot;Вдохновение&quot;, 0, 1)), intField(&quot;darkvision&quot;, &quot;Тёмное зрение, фт.&quot;)
   ],
   &quot;magic-fields&quot;: [
     intField(&quot;prepareLimit&quot;, &quot;Лимит подготовки вручную&quot;, 0, 100, &quot;По классу и уровню&quot;),
@@ -2077,7 +2091,7 @@ const rowTypes = {
     textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;category&quot;, &quot;Раздел&quot;, abilityCategories),
     intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
     areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;),
-    textField(&quot;uses&quot;, &quot;Применения&quot;, { placeholder: &quot;2/3&quot;, max: 40 }), textField(&quot;reset&quot;, &quot;Восстановление&quot;, { max: 100 }), pinned
+    textField(&quot;uses&quot;, &quot;Максимум применений&quot;, { placeholder: &quot;3&quot;, max: 40 }), textField(&quot;reset&quot;, &quot;Восстановление&quot;, { max: 100 }), pinned
   ] },
   maneuvers: { target: &quot;trait-artifact-rows&quot;, title: &quot;Оружейные приёмы&quot;, add: &quot;Добавить приём&quot;, item: &quot;Приём&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название приёма&quot;), abilityTimingField, areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
@@ -2093,7 +2107,7 @@ const rowTypes = {
   resources: { target: &quot;martial-rows&quot;, title: &quot;Счётчики ресурсов&quot;, add: &quot;Добавить счётчик&quot;, item: &quot;Счётчик&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;target&quot;, &quot;Раздел листа&quot;, resourceTargets),
     textField(&quot;targetName&quot;, &quot;Название записи&quot;, { placeholder: &quot;Если отличается от названия счётчика&quot; }),
-    intField(&quot;current&quot;, &quot;Осталось&quot;, 0, 250), intField(&quot;maximum&quot;, &quot;Максимум&quot;, 1, 250),
+    legacyField(intField(&quot;current&quot;, &quot;Осталось&quot;, 0, 250)), intField(&quot;maximum&quot;, &quot;Максимум&quot;, 1, 250),
     selectField(&quot;recovery&quot;, &quot;Восстановление&quot;, recoveryOptions),
     textField(&quot;reset&quot;, &quot;Примечание к восстановлению&quot;, { max: 100 }), pinned
   ] },
@@ -2135,8 +2149,7 @@ function newId() {
 }
 
 function blankCharacter() {
-  return normalizeCharacter({ id: newId(), fields: { level: &quot;1&quot;,
-    hpTemp: &quot;0&quot;, deathSuccess: &quot;0&quot;, deathFailure: &quot;0&quot;, inspiration: &quot;0&quot; } });
+  return normalizeCharacter({ id: newId(), fields: { level: &quot;1&quot; } });
 }
 
 function plain(value) {
@@ -2351,7 +2364,7 @@ function createField(field, value, update, label = field.label) {
 
 function setupFields() {
   for (const [target, fields] of Object.entries(groups)) {
-    byId(target).replaceChildren(...fields.map(field => {
+    byId(target).replaceChildren(...fields.filter(field => !field.legacy).map(field => {
       if (field.key === &quot;race&quot;) return createRaceField(field);
       return createField(field, character.fields[field.key], value => {
         character.fields[field.key] = value;
@@ -2471,6 +2484,7 @@ function addRow(list, key, type, row) {
   const actions = el(&quot;div&quot;, undefined, &quot;row-actions&quot;);
   const legend = el(&quot;legend&quot;, row.name || type.item);
   for (const field of type.fields) {
+    if (field.legacy) continue;
     const input = createField(field, row[field.key], value => {
       row[field.key] = value;
       if (field.key === &quot;name&quot;) legend.textContent = value || type.item;
@@ -2740,8 +2754,8 @@ function prepMark(status, cantrip) {
 
 
 
-function roundPip(filled) {
-  const pip = el(&quot;span&quot;, undefined, &quot;round-pip&quot; + (filled ? &quot; filled&quot; : &quot;&quot;));
+function roundPip() {
+  const pip = el(&quot;span&quot;, undefined, &quot;round-pip&quot;);
   pip.setAttribute(&quot;aria-hidden&quot;, &quot;true&quot;);
   return pip;
 }
@@ -2761,16 +2775,13 @@ function spellSlotRow(field, value) {
   const rank = field.key.slice(4);
   const label = rank + &quot; круг&quot;;
   const counts = /^(\d+)(?:\s*\/\s*(\d+))?$/.exec(value);
-  const current = counts ? Number(counts[1]) : 0;
   const maximum = counts ? Number(counts[2] ?? counts[1]) : 0;
   const pips = el(&quot;div&quot;, undefined, &quot;slot-pips&quot;);
-  if (counts &amp;&amp; current <= maximum &amp;&amp; maximum > 0 &amp;&amp; maximum <= 12) {
-    pips.setAttribute(&quot;aria-label&quot;, label + &quot;: осталось &quot; + current + &quot; из &quot; + maximum);
-    for (let i = 0; i < maximum; i++) pips.append(roundPip(i < maximum - current));
-  } else if (counts &amp;&amp; current <= maximum &amp;&amp; maximum > maxTrackedResource) {
+  if (maximum > 0 &amp;&amp; maximum <= maxTrackedResource) {
+    pips.setAttribute(&quot;aria-label&quot;, label + &quot;: максимум &quot; + maximum);
+    for (let i = 0; i < maximum; i++) pips.append(roundPip());
+  } else if (maximum > maxTrackedResource) {
     pips.append(resourceWriteIn(maximum));
-  } else {
-    pips.append(el(&quot;span&quot;, value, &quot;sheet-muted&quot;));
   }
   row.append(spellRankBadge(rank), pips);
   return row;
@@ -3124,11 +3135,9 @@ function identityBand(data) {
   ], &quot;sheet-small&quot;);
 
   const hpCells = el(&quot;div&quot;, undefined, &quot;hp-grid&quot;);
-  for (const [key, label] of [[&quot;hp&quot;, &quot;Текущие&quot;], [&quot;hpMax&quot;, &quot;Максимум&quot;], [&quot;hpTemp&quot;, &quot;Временные&quot;]]) {
+  for (const [key, label] of [[&quot;hp&quot;, &quot;Текущие&quot;], [&quot;hpMax&quot;, &quot;Максимум&quot;], [&quot;hpTemp&quot;, &quot;Врем.&quot;]]) {
     const cell = el(&quot;div&quot;, undefined, &quot;hp-cell&quot;);
-    const value = el(&quot;strong&quot;);
-    if (key === &quot;hp&quot;) value.textContent = fields.hp;
-    else value.append(fields[key] || writeSpace());
+    const value = el(&quot;strong&quot;, key === &quot;hpMax&quot; ? fields.hpMax : &quot;&quot;);
     cell.append(value, el(&quot;span&quot;, label));
     hpCells.append(cell);
   }
@@ -3173,13 +3182,13 @@ function metric(label, value, detail = &quot;&quot;, className = &quot;&quot;) {
   return result;
 }
 
-function saveTracks(fields) {
+function saveTracks() {
   const tracks = el(&quot;div&quot;, undefined, &quot;save-tracks&quot;);
-  for (const [label, count] of [[&quot;Успехи&quot;, fields.deathSuccess], [&quot;Провалы&quot;, fields.deathFailure]]) {
+  for (const label of [&quot;Успехи&quot;, &quot;Провалы&quot;]) {
     const group = el(&quot;div&quot;);
     const marks = el(&quot;div&quot;, undefined, &quot;save-marks&quot;);
-    marks.setAttribute(&quot;aria-label&quot;, label + &quot;: &quot; + Number(count) + &quot; из 3&quot;);
-    for (let index = 0; index < 3; index++) marks.append(roundPip(index < Number(count)));
+    marks.setAttribute(&quot;aria-label&quot;, label + &quot;: 3 пустые отметки&quot;);
+    for (let index = 0; index < 3; index++) marks.append(roundPip());
     group.append(marks, el(&quot;span&quot;, label, &quot;sheet-muted&quot;));
     tracks.append(group);
   }
@@ -3205,13 +3214,13 @@ function metricBand(fields, proficiency, initiative, passive) {
   }
   const combat = el(&quot;div&quot;, undefined, &quot;metric-pair combat&quot;);
   const initiativeBox = metric(&quot;Инициатива&quot;, initiative === &quot;&quot; ? writeSpace() : signed(initiative));
-  const deathBox = metric(&quot;От смерти&quot;, saveTracks(fields), &quot;&quot;, &quot;death&quot;);
+  const deathBox = metric(&quot;От смерти&quot;, saveTracks(), &quot;&quot;, &quot;death&quot;);
   if (fields.initiativeRoll) initiativeBox.querySelector(&quot;.metric-value&quot;).append(rollMark(fields.initiativeRoll));
   if (fields.deathRoll) deathBox.querySelector(&quot;h3&quot;).append(rollMark(fields.deathRoll));
   combat.append(initiativeBox, deathBox);
   const inspiration = el(&quot;div&quot;, undefined, &quot;inspiration-mark&quot;);
-  inspiration.setAttribute(&quot;aria-label&quot;, fields.inspiration === &quot;1&quot; ? &quot;Есть вдохновение&quot; : &quot;Нет вдохновения&quot;);
-  inspiration.append(roundPip(fields.inspiration === &quot;1&quot;));
+  inspiration.setAttribute(&quot;aria-label&quot;, &quot;Нет вдохновения&quot;);
+  inspiration.append(roundPip());
   const defense = el(&quot;div&quot;, undefined, &quot;metric-pair&quot;);
   defense.append(metric(&quot;Мастерство&quot;, signed(proficiency)), armorClass);
   const movement = el(&quot;div&quot;, undefined, &quot;metric-pair&quot;);
@@ -3386,7 +3395,7 @@ function fitAttackCounters(page) {
   for (const row of page.querySelectorAll(&quot;.attack-with-resources&quot;)) {
     const countersRow = row.nextElementSibling;
     const [counter, ...others] = countersRow.cells[0].children;
-    if (others.length || counter.querySelector(&quot;.long-tracker, .resource-caption&quot;)) continue;
+    if (others.length || counter.querySelector(&quot;.resource-caption&quot;)) continue;
     const nameCell = row.cells[0];
     const name = nameCell.firstElementChild;
     const label = el(&quot;div&quot;, undefined, &quot;attack-label&quot;);
@@ -3443,11 +3452,10 @@ function parseHitDice(text) {
   for (const part of parts) {
     const value = /^(\d+)(?:\s*\/\s*(\d+))?\s*[dдkк]\s*(\d+)$/i.exec(part);
     if (!value) return [];
-    const current = Number(value[1]);
     const maximum = Number(value[2] || value[1]);
     const sides = Number(value[3]);
-    if (maximum < 1 || maximum > 250 || current > maximum || sides < 2 || sides > 100) return [];
-    dice.push({ current, maximum, sides });
+    if (maximum < 1 || maximum > 250 || sides < 2 || sides > 100) return [];
+    dice.push({ maximum, sides });
   }
   return dice;
 }
@@ -3460,16 +3468,11 @@ function resourceWriteIn(maximum) {
   return amount;
 }
 
-function tracker(value, limit) {
-  if (value.maximum > maxTrackedResource) return resourceWriteIn(value.maximum);
-  const group = el(&quot;div&quot;, undefined, &quot;tracker&quot; + (value.maximum > limit ? &quot; long-tracker&quot; : &quot;&quot;));
-  const shown = Math.min(value.maximum, limit);
-  group.setAttribute(&quot;aria-label&quot;, &quot;Осталось &quot; + value.current + &quot; из &quot; + value.maximum);
-  const spent = value.maximum - value.current;
-  for (let index = 0; index < shown; index++) {
-    group.append(el(&quot;span&quot;, undefined, &quot;track-square&quot; + (index < spent ? &quot; spent&quot; : &quot;&quot;)));
-  }
-  if (shown < value.maximum) group.append(el(&quot;span&quot;, value.current + &quot;/&quot; + value.maximum, &quot;sheet-muted&quot;));
+function tracker(maximum) {
+  if (maximum > maxTrackedResource) return resourceWriteIn(maximum);
+  const group = el(&quot;div&quot;, undefined, &quot;tracker&quot;);
+  group.setAttribute(&quot;aria-label&quot;, &quot;Максимум &quot; + maximum + &quot;, расход отмечается вручную&quot;);
+  for (let index = 0; index < maximum; index++) group.append(el(&quot;span&quot;, undefined, &quot;track-square&quot;));
   return group;
 }
 
@@ -3490,22 +3493,18 @@ function resourceCounter(row, entryName) {
     line.append(el(&quot;span&quot;, row.name, &quot;sheet-muted resource-caption&quot;));
   }
   const maximum = Number(row.maximum);
-  const current = row.current === &quot;&quot; ? maximum : Number(row.current);
-  if (maximum &amp;&amp; current <= maximum) line.append(tracker({ current, maximum }, 10));
-  else if (row.legacyValue || row.current !== &quot;&quot;) {
-    line.append(el(&quot;span&quot;, row.legacyValue || &quot;Осталось: &quot; + row.current, &quot;sheet-muted&quot;));
-  }
+  line.append(maximum ? tracker(maximum) : writeSpace());
   if (row.recovery) line.append(restIcons(row.recovery));
   if (row.reset) line.title = row.reset;
   return line;
 }
 
 function hitDicePanel(value) {
-  const panel = box(&quot;Кости хитов&quot;);
+  const panel = box(&quot;Кости хитов&quot;, [], &quot;hit-dice-panel&quot;);
   const dice = parseHitDice(value);
   for (const die of dice.slice(0, 2)) {
     const line = el(&quot;div&quot;, undefined, &quot;hit-dice-line&quot;);
-    line.append(el(&quot;strong&quot;, &quot;К&quot; + die.sides + &quot;:&quot;), tracker(die, 20));
+    line.append(el(&quot;strong&quot;, &quot;К&quot; + die.sides + &quot;:&quot;), tracker(die.maximum));
     panel.append(line);
   }
   if (dice.length > 2) {
@@ -3513,12 +3512,37 @@ function hitDicePanel(value) {
     for (const [index, die] of dice.slice(2).entries()) {
       if (index) extraDice.append(&quot; · &quot;);
       extraDice.append(&quot;К&quot; + die.sides + &quot; &quot;, die.maximum > maxTrackedResource
-        ? resourceWriteIn(die.maximum) : die.current + &quot;/&quot; + die.maximum);
+        ? resourceWriteIn(die.maximum) : &quot;× &quot; + die.maximum);
     }
     panel.append(extraDice);
   }
-  if (!dice.length &amp;&amp; value) panel.append(el(&quot;p&quot;, value, &quot;sheet-muted&quot;));
+  if (!dice.length) panel.append(writeSpace());
   return panel;
+}
+
+function fitHitDice(page) {
+  const standalone = page.querySelector(&quot;.hit-dice-panel&quot;);
+  const dice = Array.from(standalone.querySelectorAll(&quot;.hit-dice-line&quot;));
+  if (!dice.length || dice.length !== standalone.childElementCount - 1) return;
+
+  const hpBox = page.querySelector(&quot;.hp-box&quot;);
+  const embedded = el(&quot;div&quot;, undefined, &quot;hp-dice&quot;);
+  embedded.setAttribute(&quot;role&quot;, &quot;group&quot;);
+  embedded.setAttribute(&quot;aria-label&quot;, &quot;Кости хитов&quot;);
+  const caption = el(&quot;span&quot;, &quot;Кости · &quot;);
+  dice[0].firstElementChild.prepend(caption);
+  embedded.append(...dice);
+  hpBox.classList.add(&quot;with-hit-dice&quot;);
+  hpBox.append(embedded);
+  if (hpBox.scrollHeight <= hpBox.clientHeight &amp;&amp; hpBox.scrollWidth <= hpBox.clientWidth) {
+    standalone.remove();
+    page.querySelector(&quot;.character-page&quot;).classList.add(&quot;hit-dice-in-hp&quot;);
+  } else {
+    caption.remove();
+    standalone.append(...dice);
+    embedded.remove();
+    hpBox.classList.remove(&quot;with-hit-dice&quot;);
+  }
 }
 
 function inventorySelection(items, carried) {
@@ -3581,7 +3605,8 @@ function mainPage(data, entries, spells) {
   side.classList.add(&quot;field-side&quot;);
   const metrics = metricBand(fields, proficiency, initiative, passive);
   const legend = el(&quot;p&quot;, &quot;◆ Действие　 ✦ Бонусное действие　 &quot;, &quot;action-key&quot;);
-  legend.append(timedName(&quot;Реакция&quot;, &quot;Реакция&quot;), &quot;　 ▲ Преимущество　 ▼ Помеха&quot;);
+  legend.append(timedName(&quot;Реакция&quot;, &quot;Реакция&quot;), &quot;　 ▲ Преимущество　 ▼ Помеха　 &quot;,
+    sheetIcon(&quot;sun&quot;), &quot; Короткий отдых　 &quot;, sheetIcon(&quot;moon&quot;), &quot; Продолжительный отдых&quot;);
   canvas.append(identityBand(data), metrics, profile, mechanics, side, legend);
   page.append(canvas);
   return page;
@@ -3701,12 +3726,6 @@ function sheetRequirements(data) {
         control: byId(&quot;rows-attacks&quot;).children[index].querySelector('[data-field=&quot;' + key + '&quot;]') });
     }
   }
-  for (const [index, row] of character.rows.resources.entries()) {
-    if (row.current !== &quot;&quot; &amp;&amp; (row.maximum === &quot;&quot; || Number(row.current) > Number(row.maximum))) {
-      missing.push({ label: &quot;максимум для ресурса «&quot; + (row.name || index + 1) + &quot;»&quot;,
-        control: byId(&quot;rows-resources&quot;).children[index].querySelector('[data-field=&quot;maximum&quot;]') });
-    }
-  }
   return missing;
 }
 
@@ -3731,6 +3750,7 @@ function renderCharacterSheet(source, sheet, warning = null) {
   sheet.toggleAttribute(&quot;data-incomplete&quot;, Boolean(warning?.textContent));
   sheet.replaceChildren(...[page, reference, warning].filter(Boolean));
   fitGoal(page);
+  fitHitDice(page);
   const magic = page.querySelector(&quot;.magic-panel&quot;);
   const canvas = page.querySelector(&quot;.character-page&quot;);
   const canvasStyle = getComputedStyle(canvas);
