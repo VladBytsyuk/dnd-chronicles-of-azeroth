@@ -165,7 +165,7 @@
   .resource-write-in { white-space: nowrap; }
   .stat-title { font-size: 7.5pt; color: var(--accent-dark); font-weight: 750; }
   .stat-row b { font-size: 7.2pt; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .training-mark { display: block; width: 1.8mm; height: 1.8mm; align-self: center;
+  .training-mark { display: block; width: 1.8mm; height: 1.8mm; align-self: start; margin-block-start: calc((1lh - 1.8mm) / 2);
     border: .2mm solid var(--accent-dark); border-radius: 50%; }
   .training-mark.filled, .training-mark.expertise { background: var(--accent-dark); }
   .training-mark.expertise { border-radius: 0; transform: rotate(45deg) scale(.8); }
@@ -266,7 +266,10 @@
   .identity-band { grid-template-rows: minmax(0, 1fr); }
   .identity-band > .sheet-box, .identity-left > .sheet-box { height: 100%; }
   .identity-band > .hp-box { width: var(--side-width); justify-self: end; }
-  .stat-columns { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr); grid-template-rows: minmax(max-content, 1fr) repeat(3, max-content); align-items: stretch; }
+  .stat-columns { grid-template-rows: minmax(max-content, 1fr) max-content; }
+  .stat-stack { display: flex; flex-direction: column; gap: var(--sheet-gap); min-width: 0; }
+  .stat-stack > .stat-box { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .stat-stack .stat-head { flex: 1 0 auto; display: grid; align-content: space-between; }
   .gear-column { grid-template-rows: max-content minmax(0, 1fr) var(--bottom-panel-height); }
   .hero-role { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6mm; }
   .hero-level { white-space: nowrap; }
@@ -309,7 +312,8 @@
     align-items: baseline; column-gap: .55mm; padding: .6mm .5mm; font-size: 7pt; line-height: 1.12; }
   .stat-head + .stat-row { border-block: .15mm solid #b8c3b8; }
   .stat-row b { text-align: right; }
-  .stat-row .roll-mark { margin-inline-start: 0; align-self: center; }
+  .stat-row .stat-label { hyphens: manual; overflow-wrap: normal; }
+  .stat-row .roll-mark { margin-inline-start: 0; }
   .sense-strip { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1.08fr .9fr; gap: .55mm; padding: 0; background: white; }
   .sense-value { display: grid; grid-template-rows: 1fr 5mm; align-items: center; text-align: center; padding-block: .55mm; }
   .sense-main { display: flex; justify-content: center; align-items: center; gap: .55mm; white-space: nowrap; }
@@ -3586,12 +3590,24 @@ function metricBand(fields, proficiency, initiative, passive) {
   return band;
 }
 
+// Explicit soft hyphens keep the printed breaks consistent across browsers.
+const statLabelBreaks = new Map([
+  [&quot;Проницательность&quot;, &quot;Про\u00adни\u00adца\u00adтель\u00adность&quot;],
+  [&quot;Внимательность&quot;, &quot;Вни\u00adма\u00adтель\u00adность&quot;],
+  [&quot;Расследование&quot;, &quot;Рас\u00adсле\u00adдо\u00adва\u00adние&quot;],
+  [&quot;Выступление&quot;, &quot;Вы\u00adступ\u00adле\u00adние&quot;],
+  [&quot;Запугивание&quot;, &quot;За\u00adпу\u00adги\u00adва\u00adние&quot;],
+  [&quot;Выживание&quot;, &quot;Вы\u00adжи\u00adва\u00adние&quot;],
+  [&quot;животными&quot;, &quot;жи\u00adвот\u00adны\u00adми&quot;]
+]);
+
 function statRow(label, bonus, proficiency, roll = &quot;&quot;) {
   const entry = el(&quot;div&quot;, undefined, &quot;stat-row&quot;);
   const mark = el(&quot;span&quot;, undefined, &quot;training-mark&quot; + (proficiency === &quot;2&quot; ? &quot; expertise&quot; : proficiency === &quot;1&quot; ? &quot; filled&quot; : &quot;&quot;));
   mark.setAttribute(&quot;role&quot;, &quot;img&quot;);
   mark.setAttribute(&quot;aria-label&quot;, proficiency === &quot;2&quot; ? &quot;Экспертиза&quot; : proficiency === &quot;1&quot; ? &quot;Владение&quot; : &quot;Без владения&quot;);
-  entry.append(mark, el(&quot;b&quot;, signed(bonus)), el(&quot;span&quot;, label));
+  const printedLabel = label.split(&quot; &quot;).map(word => statLabelBreaks.get(word) ?? word).join(&quot; &quot;);
+  entry.append(mark, el(&quot;b&quot;, signed(bonus)), el(&quot;span&quot;, printedLabel, &quot;stat-label&quot;));
   if (roll) entry.append(rollMark(roll));
   return entry;
 }
@@ -3621,9 +3637,13 @@ function statColumns(data, proficiency) {
     defenses.append(line);
   }
   columns.append(defenses);
-  for (const key of [&quot;str&quot;, &quot;con&quot;, &quot;dex&quot;, &quot;wis&quot;, &quot;int&quot;, &quot;cha&quot;]) {
-    const [, , label] = attributes.find(([attribute]) => key === attribute);
-    columns.append(statBox(data, key, label, proficiency));
+  for (const keys of [[&quot;str&quot;, &quot;dex&quot;, &quot;int&quot;], [&quot;con&quot;, &quot;wis&quot;, &quot;cha&quot;]]) {
+    const stack = el(&quot;div&quot;, undefined, &quot;stat-stack&quot;);
+    for (const key of keys) {
+      const [, , label] = attributes.find(([attribute]) => key === attribute);
+      stack.append(statBox(data, key, label, proficiency));
+    }
+    columns.append(stack);
   }
   return columns;
 }
@@ -4182,16 +4202,13 @@ function fitFieldPage(page) {
   const defaultConditions = conditions.offsetHeight;
   const portrait = profile.querySelector(&quot;.poster&quot;);
   const compactPortraitHeight = Math.floor(portrait.offsetHeight * .75);
-  const statBoxes = Array.from(stats.querySelectorAll(&quot;.stat-box&quot;));
+  const statStacks = Array.from(stats.querySelectorAll(&quot;.stat-stack&quot;));
   const defenses = stats.querySelector(&quot;.defenses&quot;);
   const defenseStyle = getComputedStyle(defenses);
   const defensesMinimum = Array.from(defenses.children).reduce((height, row) => height + row.offsetHeight, 0) +
     [&quot;paddingTop&quot;, &quot;paddingBottom&quot;, &quot;borderTopWidth&quot;, &quot;borderBottomWidth&quot;].reduce((height, property) => height + parseFloat(defenseStyle[property]), 0) +
     parseFloat(defenseStyle.rowGap) * (defenses.childElementCount - 1);
-  const statsMinimum = () => Math.ceil(defensesMinimum + 3 * gap +
-    Math.max(contentHeight(statBoxes[0]), contentHeight(statBoxes[1])) +
-    Math.max(contentHeight(statBoxes[2]), contentHeight(statBoxes[3])) +
-    Math.max(contentHeight(statBoxes[4]), contentHeight(statBoxes[5])));
+  const statsMinimum = () => Math.ceil(defensesMinimum + gap + Math.max(...statStacks.map(stack => stack.offsetHeight)));
   const actionMinimum = () => contentHeight(attacks) + contentHeight(abilities) +
     Math.max(contentHeight(artifacts), parseFloat(getComputedStyle(artifacts).minHeight) || 0) + 2 * gap;
   const layout = () => {
