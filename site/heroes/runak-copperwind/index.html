@@ -133,7 +133,8 @@
   .mechanics-band > .stat-columns, .identity-band > .identity-box { grid-column: span 2; }
   .metric-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: var(--sheet-gap); min-width: 0; }
   .sheet-column { align-content: start; }
-  .action-column { grid-template-rows: minmax(0,var(--attacks-height, max-content)) minmax(0,1fr) minmax(0,var(--artifacts-height, max-content)); }
+  .action-column { grid-template-rows: minmax(0,var(--attacks-height, max-content)) minmax(0,1fr); }
+  .action-column:has(.artifact-panel) { grid-template-rows: minmax(0,var(--attacks-height, max-content)) minmax(0,1fr) minmax(0,var(--artifacts-height, max-content)); }
   .action-column .artifact-panel { min-height: min(var(--bottom-panel-height), var(--artifacts-height, 100%)); }
   .sheet-box {
     background: var(--card); border: .22mm solid var(--accent-dark); padding: 1.4mm 1.6mm; overflow: hidden;
@@ -293,14 +294,23 @@
   .stat-stack { display: flex; flex-direction: column; gap: var(--sheet-gap); min-width: 0; }
   .stat-stack > .stat-box { display: flex; flex: 1 0 auto; flex-direction: column; }
   .stat-stack .stat-head { flex: 1 0 auto; display: grid; align-content: space-between; }
-  .gear-column { grid-template-rows: max-content minmax(0, 1fr) var(--bottom-panel-height); }
+  .gear-column { grid-template-rows: max-content minmax(0, 1fr); }
+  .hit-dice-in-hp .gear-column { grid-template-rows: minmax(0, 1fr); }
   .hero-role { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6mm; }
   .hero-level { white-space: nowrap; }
   .identity-box .hero-class { font-size: 7.2pt; color: var(--accent-dark); font-weight: 750; letter-spacing: .018em; }
   .identity-box .hero-meta { font-size: 7.25pt; }
-  .armor-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55mm; margin: 0 0 1.35mm; }
-  .armor-chip { padding: .55mm 0; border-radius: .9mm; background: #eef0ed; text-align: center; font-size: 6.1pt; }
+  .training-box { padding-block: .8mm; font-size: 7.3pt; line-height: 1.15; }
+  .training-box > h3 { margin-bottom: .45mm; }
+  .training-line { display: grid; grid-template-columns: 2.6mm minmax(0, 1fr); align-items: start;
+    gap: .6mm; margin-top: .3mm; overflow-wrap: anywhere; }
+  .training-line > .sheet-icon { width: 2.6mm; height: 2.6mm; }
+  .training-line > .write { width: 100%; align-self: center; }
+  .armor-strip { display: flex; flex-wrap: wrap; gap: .2mm .55mm; align-items: center; }
+  .armor-chip { display: inline-flex; gap: .35mm; align-items: center; white-space: nowrap;
+    padding-inline: .65mm; border-radius: .7mm; background: #eef0ed; font-size: 6.7pt; }
   .armor-chip.trained { background: var(--accent-light); color: var(--accent-dark); font-weight: 800; }
+  .armor-chip.trained::before { content: &quot;✓&quot;; }
   .hp-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: .5mm; }
   .hp-box { background: var(--accent-light); }
   .hp-cell { display: grid; grid-template-rows: 14.7pt auto; min-width: 0; border-radius: 1.1mm;
@@ -366,9 +376,9 @@
   }
   .gear-list { display: grid; gap: .35mm; font-size: 7.8pt; }
   .inventory-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5mm; border-bottom: .16mm solid #d3d9d2; }
+  .inventory-entry .entry-resources { grid-column: 1/-1; margin-bottom: .5mm; }
   .inventory-pencil { min-height: 3.5mm; border-bottom: .22mm solid #bac4b9; }
-  .conditions-box { padding-block: .8mm; }
-  .conditions-box > h3 { margin-bottom: .55mm; }
+  .worn-gear:has(.inventory-entry, .worn-equipment) .extra-inventory-line { display: none; }
   .panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5mm; margin: 0 0 .8mm; }
   .panel-heading h3 { margin: 0; color: var(--accent-dark); font-size: 8.4pt; }
   .panel-heading-note { min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -430,7 +440,7 @@
     --profile-columns: 34% minmax(0,1fr) var(--gear-width);
     --core-width: calc(196mm - var(--side-width) - 3 * var(--sheet-gap));
     --combat-guide: calc(var(--core-width) * .69 - var(--death-width) - 2 * var(--sheet-gap));
-    grid-template: 20mm 14mm var(--profile-height, 111mm) minmax(0,1fr) 5mm / minmax(0,1fr) var(--side-width);
+    grid-template: var(--identity-height, 20mm) 14mm var(--profile-height, 111mm) minmax(0,1fr) 5mm / minmax(0,1fr) var(--side-width);
   }
   .identity-band, .metric-band, .action-key { grid-column: 1/-1; }
   .identity-band, .metric-band { grid-template-columns: subgrid; }
@@ -447,14 +457,14 @@
   .stat-row { grid-template-columns: 1.8mm minmax(5.4mm, max-content) minmax(0,1fr) auto; }
   .defenses { grid-column: 1/-1; display: grid; align-content: space-evenly; gap: .5mm; }
   .defense-row { display: flex; align-items: baseline; gap: 1mm; font-size: 8pt; }
-  .defense-row .sheet-icon { align-self: center; }
-  .defense-row::after { content: &quot;&quot;; flex: 1; border-bottom: .2mm solid #87918a; }
+  .defense-row .sheet-icon { align-self: start; flex: none; }
+  :is(#defense-fields, #training-fields) .sheet-icon { margin-inline-end: .35em; }
+  .defense-value { min-width: 0; overflow-wrap: anywhere; }
+  .defense-row:has(.defense-value:empty)::after { content: &quot;&quot;; flex: 1; border-bottom: .2mm solid #87918a; }
   .combat > :first-child h3, .metric-left > :last-child > :first-child h3 { font: 700 7pt/1.1 Arial, sans-serif; white-space: nowrap; }
   .combat .save-tracks { gap: 1.5mm; }
   .wide-actions .mechanics-band { grid-column: 1/-1; }
-  .without-spells .gear-column { grid-template-rows: max-content var(--bottom-panel-height); }
-  .hit-dice-in-hp .gear-column { grid-template-rows: minmax(0, 1fr) var(--bottom-panel-height); }
-  .hit-dice-in-hp.without-spells .gear-column { grid-template-rows: var(--bottom-panel-height); }
+  .without-spells .story-stack { grid-column: 2/-1; }
   .wide-actions .field-side { grid-area: 3/2; }
   .field-side { grid-area: 3/2/5/3; }
   .extend-abilities .magic-panel { align-self: start; height: var(--extended-magic-height); }
@@ -503,11 +513,6 @@
   .background-box .panel-heading { align-items: start; }
   .inventory-entry > span { min-width: 0; }
   .inventory-entry { grid-template-columns: minmax(0,1fr) fit-content(30%); }
-  .gear-column > .conditions-box { min-height: 0; }
-  .character-page .gear-column { grid-template-rows: max-content minmax(0,1fr) var(--conditions-height, var(--bottom-panel-height)); }
-  .character-page .without-gear { grid-template-rows: max-content var(--conditions-height, var(--bottom-panel-height)); }
-  .character-page.hit-dice-in-hp .gear-column { grid-template-rows: minmax(0,1fr) var(--conditions-height, var(--bottom-panel-height)); }
-  .character-page.hit-dice-in-hp .without-gear { grid-template-rows: var(--conditions-height, var(--bottom-panel-height)); }
   .short-portrait .gear-list:has(.inventory-entry) > .inventory-pencil { display: none; }
   .dense-combat .artifact-panel:has(.artifact-entry:not(.artifact-pencil-row)) .artifact-pencil-row { display: none; }
   @page { @bottom-center { content: counter(page); font: 8pt sans-serif; } }
@@ -2078,7 +2083,10 @@ const legacyField = field => ({ ...field, legacy: true });
 const required = (field, auto = false) => ({ ...field, required: true, auto });
 const flag = (key, label) => ({ key, label, type: &quot;checkbox&quot; });
 const selectField = (key, label, values) => ({ key, label, type: &quot;select&quot;, values });
-const armorTraining = [[&quot;armorLight&quot;, &quot;Лёгкие&quot;], [&quot;armorMedium&quot;, &quot;Средние&quot;], [&quot;armorHeavy&quot;, &quot;Тяжёлые&quot;], [&quot;armorShield&quot;, &quot;Щиты&quot;]];
+const armorTraining = [
+  [&quot;armorLight&quot;, &quot;Лёгкие&quot;], [&quot;armorMedium&quot;, &quot;Средние&quot;],
+  [&quot;armorHeavy&quot;, &quot;Тяжёлые&quot;], [&quot;armorShield&quot;, &quot;Щиты&quot;]
+];
 const coins = [[&quot;gold&quot;, &quot;ЗМ&quot;, &quot;Золотые&quot;], [&quot;silver&quot;, &quot;СМ&quot;, &quot;Серебряные&quot;], [&quot;copper&quot;, &quot;ММ&quot;, &quot;Медные&quot;]];
 const recoveryOptions = [[&quot;&quot;, &quot;—&quot;], [&quot;short&quot;, &quot;Короткий отдых&quot;], [&quot;long&quot;, &quot;Долгий отдых&quot;], [&quot;either&quot;, &quot;Короткий или долгий отдых&quot;]];
 const rollOptions = [[&quot;&quot;, &quot;Без пометки&quot;], [&quot;advantage&quot;, &quot;Преимущество&quot;], [&quot;disadvantage&quot;, &quot;Помеха&quot;]];
@@ -2128,6 +2136,32 @@ const preparationOptions = [[&quot;&quot;, &quot;Отметить каранда
   [&quot;always&quot;, &quot;Всегда подготовлено&quot;]];
 const slotFields = Array.from({length: 9}, (_, index) => textField(&quot;slot&quot; + (index + 1),
   &quot;Ячейки &quot; + (index + 1) + &quot; круга&quot;, { max: 9, placeholder: &quot;4&quot; }));
+// Each entry gives its base AC, Dexterity cap (null means no Dexterity), and any second ability.
+const armorFormulas = [
+  [&quot;&quot;, &quot;Без доспеха&quot;, 10, Infinity],
+  [&quot;padded&quot;, &quot;Стёганый доспех&quot;, 11, Infinity],
+  [&quot;leather&quot;, &quot;Кожаный доспех&quot;, 11, Infinity],
+  [&quot;studded-leather&quot;, &quot;Проклёпанный кожаный доспех&quot;, 12, Infinity],
+  [&quot;hide&quot;, &quot;Шкурный доспех&quot;, 12, 2],
+  [&quot;chain-shirt&quot;, &quot;Кольчужная рубаха&quot;, 13, 2],
+  [&quot;scale-mail&quot;, &quot;Чешуйчатый доспех&quot;, 14, 2],
+  [&quot;breastplate&quot;, &quot;Кираса&quot;, 14, 2],
+  [&quot;half-plate&quot;, &quot;Полулаты&quot;, 15, 2],
+  [&quot;ring-mail&quot;, &quot;Колечный доспех&quot;, 14, null],
+  [&quot;chain-mail&quot;, &quot;Кольчуга&quot;, 16, null],
+  [&quot;splint&quot;, &quot;Шинный доспех&quot;, 17, null],
+  [&quot;plate&quot;, &quot;Латы&quot;, 18, null],
+  [&quot;unarmored-con&quot;, &quot;Защита без доспехов · Телосложение&quot;, 10, Infinity, &quot;con&quot;],
+  [&quot;unarmored-wis&quot;, &quot;Защита без доспехов · Мудрость (без щита)&quot;, 10, Infinity, &quot;wis&quot;],
+  [&quot;mage-armor&quot;, &quot;Доспехи мага&quot;, 13, Infinity],
+  [&quot;draconic-resilience&quot;, &quot;Драконья стойкость&quot;, 10, Infinity, &quot;cha&quot;]
+];
+const defenseFields = [
+  [&quot;vulnerabilities&quot;, &quot;Уязвимости&quot;, &quot;crackedShield&quot;],
+  [&quot;resistances&quot;, &quot;Сопротивления&quot;, &quot;splitShield&quot;],
+  [&quot;immunities&quot;, &quot;Иммунитеты&quot;, &quot;lockedShield&quot;],
+  [&quot;conditions&quot;, &quot;Состояния&quot;, &quot;pulse&quot;]
+];
 const groups = {
   &quot;identity-fields&quot;: [
     required(textField(&quot;name&quot;, &quot;Имя героя&quot;, { wide: true, max: 96 })),
@@ -2144,7 +2178,8 @@ const groups = {
     required(textField(&quot;hitDice&quot;, &quot;Кости хитов&quot;, { max: 80 }), true)
   ],
   &quot;combat-fields&quot;: [
-    required(intField(&quot;ac&quot;, &quot;КД&quot;)), flag(&quot;shieldWorn&quot;, &quot;Щит надет и учтён в КД&quot;),
+    selectField(&quot;armor&quot;, &quot;Надетый доспех / формула КД&quot;, armorFormulas.map(([key, label]) => [key, label])),
+    required(intField(&quot;ac&quot;, &quot;КД&quot;), true), flag(&quot;shieldWorn&quot;, &quot;Щит надет&quot;),
     required(intField(&quot;speed&quot;, &quot;Скорость, фт.&quot;)), required(intField(&quot;initiative&quot;, &quot;Инициатива&quot;, -100, 100), true),
     selectField(&quot;initiativeRoll&quot;, &quot;Бросок инициативы&quot;, rollOptions),
     required(intField(&quot;proficiency&quot;, &quot;Мастерство&quot;, 0, 100), true), required(intField(&quot;passive&quot;, &quot;Пассивная внимательность&quot;, 0, 999), true),
@@ -2161,13 +2196,15 @@ const groups = {
   ],
   &quot;slot-fields&quot;: slotFields,
   &quot;training-fields&quot;: [
-    textField(&quot;tools&quot;, &quot;Владения и инструменты&quot;), textField(&quot;languages&quot;, &quot;Языки&quot;),
-    ...armorTraining.map(([key, label]) => flag(key, &quot;Доспехи · &quot; + label))
+    ...armorTraining.map(([key, label]) => flag(key, &quot;Доспехи · &quot; + label)),
+    textField(&quot;weaponProficiencies&quot;, &quot;Владения оружием&quot;, { wide: true, icon: &quot;sword&quot; }),
+    textField(&quot;tools&quot;, &quot;Прочие владения и инструменты&quot;, { icon: &quot;tools&quot; }),
+    textField(&quot;languages&quot;, &quot;Языки&quot;, { icon: &quot;speech&quot; })
   ],
   &quot;background-fields&quot;: [textField(&quot;background&quot;, &quot;Название&quot;, { wide: true }), areaField(&quot;story&quot;, &quot;История героя&quot;)],
   &quot;notes-fields&quot;: [areaField(&quot;notes&quot;, &quot;Игровые заметки&quot;)],
   &quot;goal-fields&quot;: [required(textField(&quot;goal&quot;, &quot;Ближайшая цель&quot;, { wide: true, max: 400 }))],
-  &quot;condition-fields&quot;: [textField(&quot;conditions&quot;, &quot;Состояния / эффекты&quot;, { wide: true })],
+  &quot;defense-fields&quot;: defenseFields.map(([key, label, icon]) => textField(key, label, { wide: true, icon })),
   &quot;equipment-fields&quot;: [
     ...coins.map(([key, , label]) => intField(key, label + &quot; монеты&quot;, 0, 999999)),
     textField(&quot;equipment&quot;, &quot;Броня и экипировка на герое&quot;, { wide: true, max: 500 })
@@ -2177,7 +2214,7 @@ const groups = {
 };
 
 const pinned = { key: &quot;pinned&quot;, label: &quot;На основном листе&quot;, type: &quot;checkbox&quot; };
-const resourceTargets = [[&quot;&quot;, &quot;Способности&quot;], [&quot;attacks&quot;, &quot;Атаки&quot;], [&quot;artifacts&quot;, &quot;Артефакты&quot;]];
+const resourceTargets = [[&quot;&quot;, &quot;Способности&quot;], [&quot;attacks&quot;, &quot;Атаки&quot;], [&quot;artifacts&quot;, &quot;Артефакты&quot;], [&quot;items&quot;, &quot;Снаряжение&quot;]];
 const rowTypes = {
   attacks: { item: &quot;Атака&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;hit&quot;, &quot;Попадание / СЛ&quot;, { max: 50 }),
@@ -2417,6 +2454,7 @@ function createField(field, value, update, label = field.label) {
   if (field.type === &quot;checkbox&quot;) control.checked = value;
   else control.value = value ?? &quot;&quot;;
   const caption = el(&quot;span&quot;, label);
+  if (field.icon) caption.prepend(sheetIcon(field.icon));
   if (field.required) caption.append(el(&quot;span&quot;, &quot; *&quot;, &quot;required-mark&quot;));
   if (field.type === &quot;checkbox&quot;) wrapper.append(control, caption);
   else wrapper.append(caption, control);
@@ -2579,7 +2617,7 @@ function emptyRow(type) {
 }
 
 const abilityRowTypes = [&quot;abilities&quot;, &quot;traits&quot;, &quot;maneuvers&quot;];
-const counterRowTypes = [&quot;attacks&quot;, ...abilityRowTypes, &quot;artifacts&quot;];
+const counterRowTypes = [&quot;attacks&quot;, ...abilityRowTypes, &quot;artifacts&quot;, &quot;items&quot;];
 const entryCards = new Map();
 const spellDetailFields = new Set([&quot;english&quot;, &quot;concentration&quot;, &quot;ritual&quot;, &quot;verbal&quot;, &quot;somatic&quot;, &quot;material&quot;, &quot;materials&quot;]);
 const rowSection = key => abilityRowTypes.includes(key) ? &quot;abilities&quot; : key;
@@ -2587,7 +2625,7 @@ const rowList = key => byId(&quot;rows-&quot; + rowSection(key));
 
 function editorResourceIndex() {
   const rows = character.rows;
-  return resourceIndex(abilityRowTypes.flatMap(key => rows[key]), rows.attacks, rows.artifacts);
+  return resourceIndex(abilityRowTypes.flatMap(key => rows[key]), rows.attacks, rows.artifacts, rows.items);
 }
 
 function updateRowCounts() {
@@ -2669,7 +2707,7 @@ function addRow(key, row) {
   const extraFields = el(&quot;div&quot;, undefined, &quot;body fields&quot;);
   extras.append(el(&quot;summary&quot;, &quot;Дополнительно&quot;), extraFields);
   const canHaveCounters = counterRowTypes.includes(key);
-  const counterTarget = key === &quot;attacks&quot; || key === &quot;artifacts&quot; ? key : &quot;&quot;;
+  const counterTarget = abilityRowTypes.includes(key) ? &quot;&quot; : key;
   let renamedCounters = null;
   const updateHeading = () => {
     title.textContent = row.name.trim() || (key === &quot;spells&quot; &amp;&amp; row.english.trim()) || type.item;
@@ -2820,20 +2858,32 @@ function skillTotal(data, key, stat, proficiency) {
   return skill.override || (base === &quot;&quot; ? &quot;&quot; : base + Number(skill.proficiency) * proficiency);
 }
 
+function armorClassTotal(data) {
+  const { fields, attributes } = data;
+  if (fields.ac !== &quot;&quot;) return Number(fields.ac);
+  // A shield prevents the monk's Unarmored Defense calculation.
+  const formula = fields.armor === &quot;unarmored-wis&quot; &amp;&amp; fields.shieldWorn ? &quot;&quot; : fields.armor;
+  const [, , base, dexCap, secondary] = armorFormulas.find(([key]) => key === formula);
+  const dex = dexCap === null ? 0 : modifier(attributes.dex.score);
+  const extra = secondary ? modifier(attributes[secondary].score) : 0;
+  if (dex === &quot;&quot; || extra === &quot;&quot;) return &quot;&quot;;
+  return base + Math.min(dex, dexCap ?? 0) + extra + (fields.shieldWorn ? 2 : 0);
+}
+
 function coreTotals(data) {
   const fields = data.fields;
   const proficiency = Number(fields.proficiency || (2 + Math.floor((Number(fields.level) - 1) / 4)));
   const initiative = fields.initiative || modifier(data.attributes.dex.score);
   const awareness = skillTotal(data, &quot;perception&quot;, &quot;wis&quot;, proficiency);
   const passiveAdjustment = { advantage: 5, disadvantage: -5 }[data.skills.perception.roll] ?? 0;
-  return { proficiency, initiative,
+  return { proficiency, initiative, ac: armorClassTotal(data),
     passive: fields.passive || (awareness === &quot;&quot; ? &quot;&quot; : 10 + Number(awareness) + passiveAdjustment) };
 }
 
 function updateAutomaticFields() {
   const data = normalizeCharacter(character);
   const totals = coreTotals(data);
-  const fallback = { initiative: &quot;Заполни Ловкость&quot;, proficiency: &quot;По уровню&quot;, passive: &quot;Заполни Мудрость&quot; };
+  const fallback = { ac: &quot;Заполни характеристики для КД&quot;, initiative: &quot;Заполни Ловкость&quot;, proficiency: &quot;По уровню&quot;, passive: &quot;Заполни Мудрость&quot; };
   for (const key of Object.keys(fallback)) {
     const control = byId(&quot;combat-fields&quot;).querySelector('[data-field=&quot;' + key + '&quot;]');
     if (control) control.placeholder = totals[key] === &quot;&quot; ? fallback[key] : &quot;Авто: &quot; + totals[key];
@@ -3275,7 +3325,7 @@ function ruledLines(count) {
 }
 
 const headingIcons = {
-  &quot;Хиты&quot;: &quot;heart&quot;, &quot;Владения и языки&quot;: &quot;speech&quot;, &quot;Мастерство&quot;: &quot;medal&quot;,
+  &quot;Хиты&quot;: &quot;heart&quot;, &quot;Владения&quot;: &quot;medal&quot;, &quot;Мастерство&quot;: &quot;medal&quot;,
   &quot;КД&quot;: &quot;shield&quot;, &quot;Инициатива&quot;: &quot;bolt&quot;, &quot;От смерти&quot;: &quot;hourglass&quot;,
   &quot;Вдохновение&quot;: &quot;flame&quot;, &quot;Скорость&quot;: &quot;boot&quot;, &quot;Пассивная внимательность&quot;: &quot;eye&quot;,
   &quot;Тёмное зрение&quot;: &quot;nightEyes&quot;, &quot;Заклинания&quot;: &quot;spark&quot;, &quot;Предыстория&quot;: &quot;scroll&quot;,
@@ -3309,6 +3359,7 @@ const iconPaths = {
   pencil: &quot;m3 21 2-7L17 2l5 5L10 19z M5 14l5 5M15 4l5 5&quot;,
   target: &quot;M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12l9-9m-1 4 1-4-4 1&quot;,
   sword: &quot;m4 20 4-4m-3-4 7 7m-4-5L18 3l4-1-1 5-11 10&quot;,
+  tools: &quot;m2 19 9-9a6 6 0 0 1 7-8l-4 4 4 4 4-4a6 6 0 0 1-8 7l-9 9z&quot;,
   wand: &quot;m3 20 12-12 2 2L5 22z M18 2v4m-2-2h4M5 4v5m-2.5-2.5h5&quot;,
   gem: &quot;m3 8 4-5h10l4 5-9 13z M3 8h18M8 8l4 13 4-13&quot;,
   flask: &quot;M8 3h8m-6 0v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3 M7 15h10&quot;,
@@ -3503,12 +3554,16 @@ function identityBand(data) {
 
   const armor = el(&quot;div&quot;, undefined, &quot;armor-strip&quot;);
   for (const [key, label] of armorTraining) {
-    armor.append(el(&quot;span&quot;, (fields[key] ? &quot;✓ &quot; : &quot;&quot;) + label, &quot;armor-chip&quot; + (fields[key] ? &quot; trained&quot; : &quot;&quot;)));
+    const chip = el(&quot;span&quot;, label, &quot;armor-chip&quot; + (fields[key] ? &quot; trained&quot; : &quot;&quot;));
+    chip.title = label + (fields[key] ? &quot; · есть владение&quot; : &quot; · без владения&quot;);
+    armor.append(chip);
   }
-  const training = box(&quot;Владения и языки&quot;, [armor,
-    bounded(fields.tools ? &quot;Прочее: &quot; + fields.tools : &quot;Прочее __________________&quot;, true),
-    bounded(fields.languages ? &quot;Языки: &quot; + fields.languages : &quot;Языки ___________________&quot;, true)
-  ], &quot;sheet-small&quot;);
+  const training = box(&quot;Владения&quot;, [
+    trainingLine(&quot;shield&quot;, &quot;Доспехи&quot;, armor),
+    trainingLine(&quot;sword&quot;, &quot;Владения оружием&quot;, fields.weaponProficiencies),
+    trainingLine(&quot;tools&quot;, &quot;Прочие владения и инструменты&quot;, fields.tools),
+    trainingLine(&quot;speech&quot;, &quot;Языки&quot;, fields.languages)
+  ], &quot;training-box&quot;);
 
   const hpCells = el(&quot;div&quot;, undefined, &quot;hp-grid&quot;);
   for (const [key, label] of [[&quot;hp&quot;, &quot;Текущие&quot;], [&quot;hpMax&quot;, &quot;Максимум&quot;], [&quot;hpTemp&quot;, &quot;Врем.&quot;]]) {
@@ -3524,6 +3579,12 @@ function identityBand(data) {
   left.append(name, training);
   band.append(left, hitPoints);
   return band;
+}
+
+function trainingLine(icon, label, content) {
+  const line = el(&quot;div&quot;, undefined, &quot;training-line&quot;);
+  line.append(sheetIcon(icon, { label }), content || writeSpace());
+  return line;
 }
 
 const nameMeasure = el(&quot;canvas&quot;).getContext(&quot;2d&quot;);
@@ -3580,9 +3641,9 @@ function rollMark(value) {
   return mark;
 }
 
-function metricBand(fields, proficiency, initiative, passive) {
+function metricBand(fields, { proficiency, initiative, passive, ac }) {
   const band = el(&quot;div&quot;, undefined, &quot;metric-band&quot;);
-  const armorClass = metric(&quot;КД&quot;, fields.ac || writeSpace());
+  const armorClass = metric(&quot;КД&quot;, ac === &quot;&quot; ? writeSpace() : String(ac));
   if (fields.shieldWorn) {
     const shield = el(&quot;p&quot;, undefined, &quot;ac-shield sheet-muted&quot;);
     shield.textContent = &quot;Со щитом&quot;;
@@ -3648,15 +3709,19 @@ function statBox(data, key, label, proficiency) {
   return body;
 }
 
-function statColumns(data, proficiency) {
-  const columns = el(&quot;div&quot;, undefined, &quot;stat-columns&quot;);
+function defensePanel(fields) {
   const defenses = box(&quot;&quot;, [], &quot;defenses&quot;);
-  for (const [icon, label] of [[&quot;crackedShield&quot;, &quot;Уязвимости&quot;], [&quot;splitShield&quot;, &quot;Сопротивления&quot;], [&quot;lockedShield&quot;, &quot;Иммунитеты&quot;]]) {
+  for (const [key, label, icon] of defenseFields) {
     const line = el(&quot;div&quot;, undefined, &quot;defense-row&quot;);
-    line.append(sheetIcon(icon), el(&quot;span&quot;, label + &quot;:&quot;));
+    line.append(sheetIcon(icon), el(&quot;span&quot;, label + &quot;:&quot;), el(&quot;span&quot;, fields[key], &quot;defense-value adaptive-copy&quot;));
     defenses.append(line);
   }
-  columns.append(defenses);
+  return defenses;
+}
+
+function statColumns(data, proficiency) {
+  const columns = el(&quot;div&quot;, undefined, &quot;stat-columns&quot;);
+  columns.append(defensePanel(data.fields));
   for (const keys of [[&quot;str&quot;, &quot;dex&quot;, &quot;int&quot;], [&quot;con&quot;, &quot;wis&quot;, &quot;cha&quot;]]) {
     const stack = el(&quot;div&quot;, undefined, &quot;stat-stack&quot;);
     for (const key of keys) {
@@ -3670,9 +3735,9 @@ function statColumns(data, proficiency) {
 
 const resourceNameKey = name => identityKey(name).replace(/\s+/g, &quot; &quot;);
 
-function resourceIndex(abilities, attacks, artifacts) {
+function resourceIndex(abilities, attacks, artifacts, items) {
   const byTarget = new Map();
-  for (const [target, rows] of [[&quot;&quot;, abilities], [&quot;attacks&quot;, attacks], [&quot;artifacts&quot;, artifacts]]) {
+  for (const [target, rows] of [[&quot;&quot;, abilities], [&quot;attacks&quot;, attacks], [&quot;artifacts&quot;, artifacts], [&quot;items&quot;, items]]) {
     const names = new Map();
     for (const row of rows) {
       const key = resourceNameKey(row.name);
@@ -3695,7 +3760,8 @@ function entriesWithResources({ rows, fields }) {
   ];
   const attacks = rows.attacks.map(row => ({ ...row, resources: [] }));
   const artifacts = rows.artifacts.map(row => ({ ...row, resources: [] }));
-  const byTarget = resourceIndex(entries, attacks, artifacts);
+  const items = rows.items.map(row => ({ ...row, resources: [] }));
+  const byTarget = resourceIndex(entries, attacks, artifacts, items);
   for (const resource of rows.resources) {
     const entry = resourceOwner(byTarget, resource);
     if (entry) {
@@ -3719,7 +3785,7 @@ function entriesWithResources({ rows, fields }) {
     if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
     return [categoryNames[category] || label, group, headingIcons[label] || headingIcons[&quot;Способности&quot;]];
   }).filter(([, group]) => group.length);
-  return { abilities, attacks, artifacts };
+  return { abilities, attacks, artifacts, items };
 }
 
 function abilityList(groups) {
@@ -3775,7 +3841,8 @@ function actionColumn(data, entries) {
   const list = abilityList(entries.abilities);
   const abilitiesBox = box(&quot;Способности&quot;, [list, ruledLines(6)], &quot;pencil-box abilities-box&quot;);
   list.hidden = !list.childElementCount;
-  column.append(attacksBox, abilitiesBox, artifactPanel(entries.artifacts));
+  column.append(attacksBox, abilitiesBox);
+  if (entries.artifacts.length) column.append(artifactPanel(entries.artifacts));
   return column;
 }
 
@@ -3956,8 +4023,7 @@ function inventorySelection(items, carried) {
   return selectedRows(items.filter(row => (row.carried === &quot;worn&quot;) === carried), 2);
 }
 
-function gearPanels(data) {
-  const fields = data.fields;
+function gearPanel(fields, items) {
   const gear = box(&quot;Снаряжение&quot;, [], &quot;pencil-box&quot;);
   const wallet = el(&quot;div&quot;, undefined, &quot;wallet&quot;);
   for (const [key, abbr, label] of coins) {
@@ -3970,48 +4036,50 @@ function gearPanels(data) {
   }
   gear.append(wallet);
   for (const [carried, label] of [[true, &quot;Надето&quot;], [false, &quot;В рюкзаке&quot;]]) {
-    const group = el(&quot;div&quot;, undefined, &quot;gear-list&quot;);
+    const group = el(&quot;div&quot;, undefined, carried ? &quot;gear-list worn-gear&quot; : &quot;gear-list&quot;);
     gear.append(el(&quot;h4&quot;, label, &quot;section-subtitle&quot;), group);
-    if (carried &amp;&amp; fields.equipment) group.append(el(&quot;span&quot;, fields.equipment, &quot;adaptive-copy&quot;));
-    const visible = inventorySelection(data.rows.items, carried);
+    if (carried &amp;&amp; fields.equipment) group.append(el(&quot;span&quot;, fields.equipment, &quot;worn-equipment adaptive-copy&quot;));
+    const visible = inventorySelection(items, carried);
     for (const item of visible) {
       const entry = el(&quot;div&quot;, undefined, &quot;inventory-entry&quot;);
-      entry.toggleAttribute(&quot;data-sheet-optional&quot;, !item.pinned);
-      entry.append(el(&quot;span&quot;, item.name, &quot;adaptive-copy&quot;), el(&quot;span&quot;, item.quantity));
+      entry.toggleAttribute(&quot;data-sheet-optional&quot;, !pinnedOnSheet(item));
+      entry.append(el(&quot;span&quot;, item.name, &quot;adaptive-copy&quot;));
+      if (item.resources.length) {
+        const counters = el(&quot;div&quot;, undefined, &quot;entry-resources&quot;);
+        counters.append(...printedResources(item));
+        entry.append(counters);
+      } else if (item.quantity) {
+        entry.append(el(&quot;span&quot;, item.quantity));
+      }
       group.append(entry);
     }
-    const pencil = el(&quot;div&quot;, undefined, &quot;inventory-pencil&quot;);
-    pencil.setAttribute(&quot;aria-hidden&quot;, &quot;true&quot;);
-    group.append(pencil);
+    for (let line = 0; line < (carried ? 3 : 1); line++) {
+      const pencil = el(&quot;div&quot;, undefined, line ? &quot;inventory-pencil extra-inventory-line&quot; : &quot;inventory-pencil&quot;);
+      pencil.setAttribute(&quot;aria-hidden&quot;, &quot;true&quot;);
+      group.append(pencil);
+    }
   }
   gear.append(ruledLines(3));
-  const conditions = box(&quot;Состояния&quot;, [
-    fields.conditions ? el(&quot;p&quot;, fields.conditions, &quot;sheet-prose adaptive-copy&quot;) : ruledLines(1)
-  ], &quot;pencil-box conditions-box&quot;);
-  return { gear, conditions };
+  return gear;
 }
 
 function mainPage(data, entries, spells) {
   const page = el(&quot;article&quot;, undefined, &quot;paper main-sheet&quot;);
   const canvas = el(&quot;div&quot;, undefined, &quot;character-page&quot;);
   const fields = data.fields;
-  const { proficiency, initiative, passive } = coreTotals(data);
+  const totals = coreTotals(data);
+  const magic = magicPanel(data, spells, totals.proficiency);
   const mechanics = el(&quot;div&quot;, undefined, &quot;mechanics-band&quot;);
-  mechanics.append(statColumns(data, proficiency), actionColumn(data, entries));
+  mechanics.append(statColumns(data, totals.proficiency), actionColumn(data, entries));
   const profile = profileBand(data);
-  const { gear, conditions } = gearPanels(data);
   const column = el(&quot;div&quot;, undefined, &quot;sheet-column gear-column&quot;);
-  const magic = magicPanel(data, spells, proficiency);
+  column.append(hitDicePanel(hitDiceText(fields)), gearPanel(fields, entries.items));
+  if (magic) profile.append(column);
   canvas.classList.toggle(&quot;without-spells&quot;, !magic);
   canvas.classList.toggle(&quot;wide-actions&quot;, !magic);
-  column.append(hitDicePanel(hitDiceText(fields)));
-  if (magic) column.append(gear);
-  else column.classList.add(&quot;without-gear&quot;);
-  column.append(conditions);
-  profile.append(column);
-  const side = magic || gear;
+  const side = magic || column;
   side.classList.add(&quot;field-side&quot;);
-  const metrics = metricBand(fields, proficiency, initiative, passive);
+  const metrics = metricBand(fields, totals);
   const legend = el(&quot;p&quot;, &quot;◆ Действие　 ✦ Бонусное действие　 &quot;, &quot;action-key&quot;);
   legend.append(timedName(&quot;Реакция&quot;, &quot;Реакция&quot;), &quot;　 ▲ Преимущество　 ▼ Помеха　 &quot;,
     sheetIcon(&quot;sun&quot;), &quot; Короткий отдых　 &quot;, sheetIcon(&quot;moon&quot;), &quot; Продолжительный отдых&quot;);
@@ -4190,14 +4258,12 @@ function contentHeight(box) {
   return (contentBottom - bounds.top) / scale + parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
 }
 
-function profileMinimum(profile, gap) {
+function profileMinimum(profile, gear, gap) {
   const portrait = profile.querySelector(&quot;.poster&quot;);
   const background = profile.querySelector(&quot;.background-box&quot;);
   const notes = profile.querySelector(&quot;.notes-box&quot;);
   const goal = profile.querySelector(&quot;.goal-box&quot;);
-  const gear = profile.querySelector(&quot;.gear-column&quot;);
-  const gearHeight = Array.from(gear.children).reduce((height, box) => height +
-    (box.classList.contains(&quot;conditions-box&quot;) ? box.offsetHeight : contentHeight(box)), 0)
+  const gearHeight = Array.from(gear.children).reduce((height, box) => height + contentHeight(box), 0)
     + gap * (gear.childElementCount - 1);
   return Math.max(portrait.offsetHeight + contentHeight(background) + gap,
     contentHeight(notes) + contentHeight(goal) + gap, gearHeight);
@@ -4210,30 +4276,35 @@ function fitFieldPage(page) {
   const stats = canvas.querySelector(&quot;.stat-columns&quot;);
   const actions = canvas.querySelector(&quot;.action-column&quot;);
   const [attacks, abilities, artifacts] = actions.children;
-  const conditions = canvas.querySelector(&quot;.conditions-box&quot;);
+  const gear = canvas.querySelector(&quot;.gear-column&quot;);
   const magic = canvas.querySelector(&quot;.magic-panel&quot;);
   const legend = canvas.querySelector(&quot;.action-key&quot;);
   const name = canvas.querySelector(&quot;.identity-box h1&quot;);
   const role = canvas.querySelector(&quot;.hero-role&quot;);
   const style = getComputedStyle(canvas);
   const gap = parseFloat(style.rowGap);
-  const preferredProfile = profile.offsetHeight;
-  const available = profile.offsetHeight + mechanics.offsetHeight;
-  const defaultConditions = conditions.offsetHeight;
+  const training = canvas.querySelector(&quot;.training-box&quot;);
+  const trainingHeight = Math.ceil(contentHeight(training));
+  if (trainingHeight > training.offsetHeight) canvas.style.setProperty(&quot;--identity-height&quot;, trainingHeight + &quot;px&quot;);
+  const preferredProfile = profile.getBoundingClientRect().height;
+  const available = preferredProfile + mechanics.getBoundingClientRect().height;
   const portrait = profile.querySelector(&quot;.poster&quot;);
   const compactPortraitHeight = Math.floor(portrait.offsetHeight * .75);
   const statStacks = Array.from(stats.querySelectorAll(&quot;.stat-stack&quot;));
-  const defenses = stats.querySelector(&quot;.defenses&quot;);
+  const defenses = canvas.querySelector(&quot;.defenses&quot;);
   const defenseStyle = getComputedStyle(defenses);
-  const defensesMinimum = Array.from(defenses.children).reduce((height, row) => height + row.offsetHeight, 0) +
+  const defensesMinimum = () => Array.from(defenses.children).reduce((height, row) => height + row.getBoundingClientRect().height, 0) +
     [&quot;paddingTop&quot;, &quot;paddingBottom&quot;, &quot;borderTopWidth&quot;, &quot;borderBottomWidth&quot;].reduce((height, property) => height + parseFloat(defenseStyle[property]), 0) +
     parseFloat(defenseStyle.rowGap) * (defenses.childElementCount - 1);
-  const statsMinimum = () => Math.ceil(defensesMinimum + gap + Math.max(...statStacks.map(stack => stack.offsetHeight)));
-  const actionMinimum = () => contentHeight(attacks) + contentHeight(abilities) +
-    Math.max(contentHeight(artifacts), parseFloat(getComputedStyle(artifacts).minHeight) || 0) + 2 * gap;
+  const statsMinimum = () => Math.ceil(defensesMinimum() + gap +
+    Math.max(...statStacks.map(stack => stack.getBoundingClientRect().height)));
+  const artifactMinimum = () => artifacts
+    ? Math.max(contentHeight(artifacts), parseFloat(getComputedStyle(artifacts).minHeight) || 0)
+    : 0;
+  const actionGaps = (actions.childElementCount - 1) * gap;
+  const actionMinimum = () => contentHeight(attacks) + contentHeight(abilities) + artifactMinimum() + actionGaps;
   const layout = () => {
-    canvas.style.setProperty(&quot;--conditions-height&quot;, Math.ceil(Math.max(defaultConditions, contentHeight(conditions))) + &quot;px&quot;);
-    const upperMinimum = Math.ceil(profileMinimum(profile, gap));
+    const upperMinimum = Math.ceil(profileMinimum(profile, gear, gap));
     const lowerMinimum = Math.ceil(Math.max(actionMinimum(), statsMinimum()));
     const magicMinimum = magic &amp;&amp; canvas.classList.contains(&quot;wide-actions&quot;) ? Math.ceil(contentHeight(magic)) : 0;
     const upperLimit = Math.floor(available - statsMinimum());
@@ -4291,10 +4362,10 @@ function fitFieldPage(page) {
   fitAbilitySpan();
   if (actionMinimum() > actions.offsetHeight + 1) {
     // Keep room for each heading even when the page is overfull.
-    const available = actions.offsetHeight - 2 * gap;
-    const artifactHeight = Math.min(contentHeight(artifacts), available * .25);
+    const available = actions.offsetHeight - actionGaps;
+    const artifactHeight = artifacts ? Math.min(contentHeight(artifacts), available * .25) : 0;
     const abilityHeight = Math.min(contentHeight(abilities), (available - artifactHeight) * .4);
-    actions.style.setProperty(&quot;--artifacts-height&quot;, Math.floor(artifactHeight) + &quot;px&quot;);
+    if (artifacts) actions.style.setProperty(&quot;--artifacts-height&quot;, Math.floor(artifactHeight) + &quot;px&quot;);
     actions.style.setProperty(&quot;--attacks-height&quot;, Math.floor(available - artifactHeight - abilityHeight) + &quot;px&quot;);
     fitAbilitySpan();
   }
