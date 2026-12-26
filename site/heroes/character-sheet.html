@@ -4124,7 +4124,7 @@ function parseHitDice(text) {
     const maximum = Number(value[2] || value[1]);
     const sides = Number(value[3]);
     if (Number(value[1]) > maximum || maximum < 1 || maximum > 250 || sides < 2 || sides > 100) return [];
-    dice.push({ maximum, sides });
+    dice.push({ maximum, sides, remaining: Number(value[1]) });
   }
   return dice;
 }
@@ -4156,8 +4156,11 @@ function printedResources(entry) {
   return entry.resources.map(row => resourceCounter(row, entry.name));
 }
 
+const renderedResources = new WeakMap();
+
 function resourceCounter(row, entryName) {
   const line = el("div", undefined, "resource-counter");
+  renderedResources.set(line, { row, entryName });
   if (row.name && identityKey(row.name) !== identityKey(entryName)) {
     line.append(el("span", row.name, "sheet-muted resource-caption"));
   }
@@ -4601,6 +4604,7 @@ function renderCharacterSheet(source, sheet, warning = null) {
     page.querySelectorAll(".profile-band, .mechanics-band").forEach(band => band.classList.add("layout-overflow-band"));
   }
   sheet.toggleAttribute("data-incomplete", Boolean(warning?.textContent) || overflowing.length > 0);
+  return data;
 }
 
 function renderPreview() {
@@ -4640,8 +4644,8 @@ function readyCharacter() {
   return null;
 }
 
-function downloadCharacter(data) {
-  const file = new Blob([JSON.stringify({ format: "azeroth-character", version, character: data }, null, 2)],
+function downloadCharacter(data, extra = {}) {
+  const file = new Blob([JSON.stringify({ format: "azeroth-character", version, character: data, ...extra }, null, 2)],
     { type: "application/json" });
   const url = URL.createObjectURL(file);
   const link = el("a");
