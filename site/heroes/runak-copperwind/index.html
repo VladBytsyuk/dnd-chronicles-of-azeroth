@@ -82,6 +82,7 @@
   .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
   .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wide { grid-column: 1/-1; }
+  #rows-artifacts > .entry > .body > .fields { grid-template-columns: minmax(0, 1fr) auto; }
   .input-label { display: grid; align-content: start; gap: 3px; color: var(--muted); font-size: 13px; }
   .input-label :is(input, select, textarea) { color: var(--text); }
   .check-label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
@@ -2310,7 +2311,7 @@ const rowTypes = {
     areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
   artifacts: { item: &quot;Артефакт&quot;, pinDefault: true, fields: [
-    textField(&quot;name&quot;, &quot;Название&quot;), flag(&quot;attuned&quot;, &quot;Настроен&quot;),
+    textField(&quot;name&quot;, &quot;Название&quot;, { wide: true }), flag(&quot;attuned&quot;, &quot;Настроен&quot;),
     areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
   resources: { item: &quot;Счётчик&quot;, pinDefault: true, fields: [
@@ -2449,6 +2450,11 @@ function normalizeCharacter(source) {
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === &quot;resources&quot; ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      // Older exports omit the requirement and always show an attunement box.
+      if (key === &quot;artifacts&quot; &amp;&amp; row.requiresAttunement !== undefined) {
+        values.requiresAttunement = row.requiresAttunement !== false;
+        if (!values.requiresAttunement) values.attuned = false;
+      }
       if (key === &quot;attacks&quot;) values.attackAbility ||= &quot;str&quot;;
       if ((key === &quot;traits&quot; || key === &quot;maneuvers&quot;) &amp;&amp; row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === &quot;resources&quot; &amp;&amp; row.legacyValue &amp;&amp; values.current === &quot;&quot; &amp;&amp; values.maximum === &quot;&quot;) values.legacyValue = row.legacyValue;
@@ -2684,8 +2690,10 @@ function updateClassHint() {
 }
 
 function emptyRow(type) {
-  return Object.fromEntries(type.fields.map(field => [field.key,
+  const row = Object.fromEntries(type.fields.map(field => [field.key,
     field.type === &quot;checkbox&quot; ? field.key === &quot;pinned&quot; &amp;&amp; type.pinDefault : field.key === &quot;attackAbility&quot; ? &quot;str&quot; : &quot;&quot;]));
+  if (type === rowTypes.artifacts) row.requiresAttunement = true;
+  return row;
 }
 
 const abilityRowTypes = [&quot;abilities&quot;, &quot;traits&quot;, &quot;maneuvers&quot;];
@@ -2793,12 +2801,26 @@ function addRow(key, row) {
     entry.querySelector(&quot;.remove&quot;)?.setAttribute(&quot;aria-label&quot;, &quot;Удалить запись «&quot; + title.textContent + &quot;»&quot;);
   };
   const updateFieldState = () => {
+    if (key === &quot;artifacts&quot;) {
+      const check = fields.querySelector('[data-field=&quot;attuned&quot;]');
+      check.disabled = row.requiresAttunement === false;
+      if (check.disabled) check.checked = row.attuned = false;
+    }
     if (key === &quot;abilities&quot;) fields.querySelector('[data-field=&quot;level&quot;]').disabled = Boolean(row.category);
     if (key === &quot;spells&quot;) fields.querySelector('[data-field=&quot;preparation&quot;]').disabled = row.rank === &quot;0&quot;;
   };
   for (const field of type.fields) {
     if (field.legacy || (key === &quot;resources&quot; &amp;&amp; [&quot;target&quot;, &quot;targetName&quot;].includes(field.key))) continue;
     if (key === &quot;abilities&quot; &amp;&amp; [&quot;uses&quot;, &quot;reset&quot;].includes(field.key)) continue;
+    if (field.key === &quot;attuned&quot;) {
+      const requirement = selectField(&quot;requiresAttunement&quot;, &quot;Настройка&quot;, [
+        [&quot;true&quot;, &quot;Нужна настройка&quot;], [&quot;false&quot;, &quot;Не нужна настройка&quot;]
+      ]);
+      fields.append(createField(requirement, String(row.requiresAttunement !== false), value => {
+        row.requiresAttunement = value === &quot;true&quot;;
+        updateFieldState();
+      }));
+    }
     const input = createField(field, row[field.key], value => {
       if (field.key === &quot;name&quot; &amp;&amp; canHaveCounters &amp;&amp; renamedCounters === null) {
         const index = editorResourceIndex();
@@ -3963,18 +3985,22 @@ function fitAttackNotes(page) {
 }
 
 function artifactPanel(artifacts) {
-  const heading = panelHeading(&quot;Артефакты&quot;, &quot;Настройка&quot;);
-  const list = el(&quot;ul&quot;, undefined, &quot;sheet-list&quot;);
   const visible = selectedRows(artifacts, 4);
-  for (const artifact of [...visible, { name: &quot;&quot;, attuned: false }]) {
+  const needsBox = artifact => artifact.name &amp;&amp; artifact.requiresAttunement !== false;
+  const heading = panelHeading(&quot;Артефакты&quot;, visible.some(needsBox) ? &quot;Настройка&quot; : &quot;&quot;);
+  const list = el(&quot;ul&quot;, undefined, &quot;sheet-list&quot;);
+  for (const artifact of [...visible, { name: &quot;&quot; }]) {
     const row = el(&quot;li&quot;, undefined, &quot;artifact-entry&quot;);
     const name = artifact.name ? el(&quot;span&quot;, artifact.name) : el(&quot;span&quot;, undefined, &quot;artifact-pencil&quot;);
     if (!artifact.name) row.classList.add(&quot;artifact-pencil-row&quot;);
     else row.toggleAttribute(&quot;data-sheet-optional&quot;, !pinnedOnSheet(artifact));
-    const check = el(&quot;span&quot;, artifact.attuned ? &quot;✓&quot; : &quot;&quot;, &quot;track-square&quot;);
-    check.setAttribute(&quot;role&quot;, &quot;img&quot;);
-    check.setAttribute(&quot;aria-label&quot;, artifact.attuned ? &quot;Настроен&quot; : &quot;Квадрат для отметки настройки&quot;);
-    row.append(name, check);
+    row.append(name);
+    if (needsBox(artifact)) {
+      const check = el(&quot;span&quot;, artifact.attuned ? &quot;✓&quot; : &quot;&quot;, &quot;track-square&quot;);
+      check.setAttribute(&quot;role&quot;, &quot;img&quot;);
+      check.setAttribute(&quot;aria-label&quot;, artifact.attuned ? &quot;Настроен&quot; : &quot;Не настроен&quot;);
+      row.append(check);
+    }
     if (artifact.resources) {
       const counters = printedResources(artifact);
       if (counters.length) {

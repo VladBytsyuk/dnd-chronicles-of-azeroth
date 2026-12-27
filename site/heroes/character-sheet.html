@@ -84,6 +84,7 @@
   .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
   .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wide { grid-column: 1/-1; }
+  #rows-artifacts > .entry > .body > .fields { grid-template-columns: minmax(0, 1fr) auto; }
   .input-label { display: grid; align-content: start; gap: 3px; color: var(--muted); font-size: 13px; }
   .input-label :is(input, select, textarea) { color: var(--text); }
   .check-label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
@@ -2424,7 +2425,7 @@ const rowTypes = {
     areaField("summary", "Описание для справочника"), pinned
   ] },
   artifacts: { item: "Артефакт", pinDefault: true, fields: [
-    textField("name", "Название"), flag("attuned", "Настроен"),
+    textField("name", "Название", { wide: true }), flag("attuned", "Настроен"),
     areaField("summary", "Описание для справочника"), pinned
   ] },
   resources: { item: "Счётчик", pinDefault: true, fields: [
@@ -2563,6 +2564,11 @@ function normalizeCharacter(source) {
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === "resources" ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      // Older exports omit the requirement and always show an attunement box.
+      if (key === "artifacts" && row.requiresAttunement !== undefined) {
+        values.requiresAttunement = row.requiresAttunement !== false;
+        if (!values.requiresAttunement) values.attuned = false;
+      }
       if (key === "attacks") values.attackAbility ||= "str";
       if ((key === "traits" || key === "maneuvers") && row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === "resources" && row.legacyValue && values.current === "" && values.maximum === "") values.legacyValue = row.legacyValue;
@@ -2798,8 +2804,10 @@ function updateClassHint() {
 }
 
 function emptyRow(type) {
-  return Object.fromEntries(type.fields.map(field => [field.key,
+  const row = Object.fromEntries(type.fields.map(field => [field.key,
     field.type === "checkbox" ? field.key === "pinned" && type.pinDefault : field.key === "attackAbility" ? "str" : ""]));
+  if (type === rowTypes.artifacts) row.requiresAttunement = true;
+  return row;
 }
 
 const abilityRowTypes = ["abilities", "traits", "maneuvers"];
@@ -2907,12 +2915,26 @@ function addRow(key, row) {
     entry.querySelector(".remove")?.setAttribute("aria-label", "Удалить запись «" + title.textContent + "»");
   };
   const updateFieldState = () => {
+    if (key === "artifacts") {
+      const check = fields.querySelector('[data-field="attuned"]');
+      check.disabled = row.requiresAttunement === false;
+      if (check.disabled) check.checked = row.attuned = false;
+    }
     if (key === "abilities") fields.querySelector('[data-field="level"]').disabled = Boolean(row.category);
     if (key === "spells") fields.querySelector('[data-field="preparation"]').disabled = row.rank === "0";
   };
   for (const field of type.fields) {
     if (field.legacy || (key === "resources" && ["target", "targetName"].includes(field.key))) continue;
     if (key === "abilities" && ["uses", "reset"].includes(field.key)) continue;
+    if (field.key === "attuned") {
+      const requirement = selectField("requiresAttunement", "Настройка", [
+        ["true", "Нужна настройка"], ["false", "Не нужна настройка"]
+      ]);
+      fields.append(createField(requirement, String(row.requiresAttunement !== false), value => {
+        row.requiresAttunement = value === "true";
+        updateFieldState();
+      }));
+    }
     const input = createField(field, row[field.key], value => {
       if (field.key === "name" && canHaveCounters && renamedCounters === null) {
         const index = editorResourceIndex();
@@ -4077,18 +4099,22 @@ function fitAttackNotes(page) {
 }
 
 function artifactPanel(artifacts) {
-  const heading = panelHeading("Артефакты", "Настройка");
-  const list = el("ul", undefined, "sheet-list");
   const visible = selectedRows(artifacts, 4);
-  for (const artifact of [...visible, { name: "", attuned: false }]) {
+  const needsBox = artifact => artifact.name && artifact.requiresAttunement !== false;
+  const heading = panelHeading("Артефакты", visible.some(needsBox) ? "Настройка" : "");
+  const list = el("ul", undefined, "sheet-list");
+  for (const artifact of [...visible, { name: "" }]) {
     const row = el("li", undefined, "artifact-entry");
     const name = artifact.name ? el("span", artifact.name) : el("span", undefined, "artifact-pencil");
     if (!artifact.name) row.classList.add("artifact-pencil-row");
     else row.toggleAttribute("data-sheet-optional", !pinnedOnSheet(artifact));
-    const check = el("span", artifact.attuned ? "✓" : "", "track-square");
-    check.setAttribute("role", "img");
-    check.setAttribute("aria-label", artifact.attuned ? "Настроен" : "Квадрат для отметки настройки");
-    row.append(name, check);
+    row.append(name);
+    if (needsBox(artifact)) {
+      const check = el("span", artifact.attuned ? "✓" : "", "track-square");
+      check.setAttribute("role", "img");
+      check.setAttribute("aria-label", artifact.attuned ? "Настроен" : "Не настроен");
+      row.append(check);
+    }
     if (artifact.resources) {
       const counters = printedResources(artifact);
       if (counters.length) {
