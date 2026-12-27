@@ -412,6 +412,8 @@
   .artifact-entry > .track-square { display: inline-grid; place-items: center; width: 3.2mm; height: 3.2mm;
     font-size: 8pt; line-height: 1; color: var(--accent-dark); }
   .artifact-entry .entry-resources { grid-column: 1/-1; margin-top: -.6mm; }
+  .split-artifacts > .sheet-list { columns: 2; column-gap: 2.5mm; }
+  .split-artifacts .artifact-entry { break-inside: avoid; font-size: 7.5pt; line-height: 1.1; padding-block: 0; }
   .artifact-pencil { height: 3.4mm; }
   .source-grid { display: grid; grid-template-columns: repeat(var(--source-columns), minmax(0, 1fr));
     gap: 2mm; margin: 0 0 2.5mm; break-inside: avoid; }
@@ -2488,7 +2490,7 @@ function normalizeCharacter(source) {
       if (key === &quot;attacks&quot;) values.attackAbility ||= &quot;str&quot;;
       if ((key === &quot;traits&quot; || key === &quot;maneuvers&quot;) &amp;&amp; row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === &quot;resources&quot; &amp;&amp; row.legacyValue &amp;&amp; values.current === &quot;&quot; &amp;&amp; values.maximum === &quot;&quot;) values.legacyValue = row.legacyValue;
-      if (key === &quot;spells&quot; &amp;&amp; values.rank === &quot;0&quot;) values.preparation = &quot;&quot;;
+      if (key === &quot;spells&quot; &amp;&amp; values.rank === &quot;0&quot;) values.preparation = &quot;always&quot;;
       return values;
     }).filter(row => type.fields.some(field => ![&quot;carried&quot;, &quot;category&quot;, &quot;level&quot;, &quot;target&quot;, &quot;attackAbility&quot;, &quot;weaponProficiency&quot;].includes(field.key) &amp;&amp; (field.type === &quot;checkbox&quot;
       ? field.key !== &quot;pinned&quot; &amp;&amp; row[field.key] : row[field.key] !== &quot;&quot;)) || row.legacyValue) : [];
@@ -2966,6 +2968,7 @@ function addRow(key, row) {
     handle.setAttribute(&quot;aria-label&quot;, &quot;Переместить запись «&quot; + title.textContent + &quot;»&quot;);
     entry.querySelector(&quot;.remove&quot;)?.setAttribute(&quot;aria-label&quot;, &quot;Удалить запись «&quot; + title.textContent + &quot;»&quot;);
   };
+  let leveledPreparation = row.rank === &quot;0&quot; ? &quot;&quot; : row.preparation;
   const updateFieldState = () => {
     if (key === &quot;artifacts&quot;) {
       const check = fields.querySelector('[data-field=&quot;attuned&quot;]');
@@ -2973,7 +2976,11 @@ function addRow(key, row) {
       if (check.disabled) check.checked = row.attuned = false;
     }
     if (key === &quot;abilities&quot;) fields.querySelector('[data-field=&quot;level&quot;]').disabled = Boolean(row.category);
-    if (key === &quot;spells&quot;) fields.querySelector('[data-field=&quot;preparation&quot;]').disabled = row.rank === &quot;0&quot;;
+    if (key === &quot;spells&quot;) {
+      const preparation = fields.querySelector('[data-field=&quot;preparation&quot;]');
+      preparation.disabled = row.rank === &quot;0&quot;;
+      preparation.value = row.preparation = preparation.disabled ? &quot;always&quot; : leveledPreparation;
+    }
   };
   for (const field of type.fields) {
     if (field.legacy || (key === &quot;resources&quot; &amp;&amp; [&quot;target&quot;, &quot;targetName&quot;].includes(field.key))) continue;
@@ -2996,6 +3003,7 @@ function addRow(key, row) {
         row.targetName = row.name.trim();
       }
       row[field.key] = value;
+      if (key === &quot;spells&quot; &amp;&amp; field.key === &quot;preparation&quot;) leveledPreparation = value;
       if (field.key === &quot;name&quot; &amp;&amp; renamedCounters &amp;&amp; row.name.trim()) {
         for (const counter of renamedCounters) counter.targetName = row.name.trim();
       }
@@ -3358,7 +3366,7 @@ function spellRankBadge(rank) {
 }
 
 function prepMark(status, cantrip) {
-  const label = cantrip ? &quot;Заговор&quot; : preparationOptions.find(([key]) => key === status)?.[1];
+  const label = cantrip ? &quot;Заговор · Всегда подготовлено&quot; : preparationOptions.find(([key]) => key === status)?.[1];
   const mark = el(&quot;span&quot;, status === &quot;always&quot; ? &quot;★&quot; : status === &quot;prepared&quot; ? &quot;✓&quot; : &quot;&quot;,
     &quot;spell-prep&quot; + (status ? &quot; &quot; + status : &quot;&quot;));
   mark.setAttribute(&quot;aria-label&quot;, label);
@@ -4632,13 +4640,24 @@ function fitFieldPage(page) {
   }
   layout();
   fitAbilitySpan();
+  if (artifacts &amp;&amp; actionMinimum() > actions.offsetHeight + 1 &amp;&amp; artifacts.querySelectorAll(&quot;.artifact-entry&quot;).length > 5) {
+    const originalHeight = contentHeight(artifacts);
+    artifacts.classList.add(&quot;split-artifacts&quot;);
+    if (contentHeight(artifacts) >= originalHeight) artifacts.classList.remove(&quot;split-artifacts&quot;);
+    layout();
+    fitAbilitySpan();
+  }
   if (actionMinimum() > actions.offsetHeight + 1) {
-    // Keep room for each heading even when the page is overfull.
-    const available = actions.offsetHeight - actionGaps;
-    const artifactHeight = artifacts ? Math.min(contentHeight(artifacts), available * .25) : 0;
-    const abilityHeight = Math.min(contentHeight(abilities), (available - artifactHeight) * .4);
-    if (artifacts) actions.style.setProperty(&quot;--artifacts-height&quot;, Math.floor(artifactHeight) + &quot;px&quot;);
-    actions.style.setProperty(&quot;--attacks-height&quot;, Math.floor(available - artifactHeight - abilityHeight) + &quot;px&quot;);
+    // Cap only oversized panels. Short lists give their unused space to longer ones.
+    const heights = [attacks, abilities, artifacts].filter(Boolean).map(contentHeight).sort((a, b) => a - b);
+    let remaining = actions.getBoundingClientRect().height - actionGaps;
+    let cap = remaining / heights.length;
+    for (let i = 0; i < heights.length - 1 &amp;&amp; heights[i] < cap; i++) {
+      remaining -= heights[i];
+      cap = remaining / (heights.length - i - 1);
+    }
+    actions.style.setProperty(&quot;--attacks-height&quot;, Math.min(contentHeight(attacks), cap) + &quot;px&quot;);
+    if (artifacts) actions.style.setProperty(&quot;--artifacts-height&quot;, Math.min(contentHeight(artifacts), cap) + &quot;px&quot;);
     fitAbilitySpan();
   }
   return overflowing();

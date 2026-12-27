@@ -414,6 +414,8 @@
   .artifact-entry > .track-square { display: inline-grid; place-items: center; width: 3.2mm; height: 3.2mm;
     font-size: 8pt; line-height: 1; color: var(--accent-dark); }
   .artifact-entry .entry-resources { grid-column: 1/-1; margin-top: -.6mm; }
+  .split-artifacts > .sheet-list { columns: 2; column-gap: 2.5mm; }
+  .split-artifacts .artifact-entry { break-inside: avoid; font-size: 7.5pt; line-height: 1.1; padding-block: 0; }
   .artifact-pencil { height: 3.4mm; }
   .source-grid { display: grid; grid-template-columns: repeat(var(--source-columns), minmax(0, 1fr));
     gap: 2mm; margin: 0 0 2.5mm; break-inside: avoid; }
@@ -2602,7 +2604,7 @@ function normalizeCharacter(source) {
       if (key === "attacks") values.attackAbility ||= "str";
       if ((key === "traits" || key === "maneuvers") && row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === "resources" && row.legacyValue && values.current === "" && values.maximum === "") values.legacyValue = row.legacyValue;
-      if (key === "spells" && values.rank === "0") values.preparation = "";
+      if (key === "spells" && values.rank === "0") values.preparation = "always";
       return values;
     }).filter(row => type.fields.some(field => !["carried", "category", "level", "target", "attackAbility", "weaponProficiency"].includes(field.key) && (field.type === "checkbox"
       ? field.key !== "pinned" && row[field.key] : row[field.key] !== "")) || row.legacyValue) : [];
@@ -3080,6 +3082,7 @@ function addRow(key, row) {
     handle.setAttribute("aria-label", "Переместить запись «" + title.textContent + "»");
     entry.querySelector(".remove")?.setAttribute("aria-label", "Удалить запись «" + title.textContent + "»");
   };
+  let leveledPreparation = row.rank === "0" ? "" : row.preparation;
   const updateFieldState = () => {
     if (key === "artifacts") {
       const check = fields.querySelector('[data-field="attuned"]');
@@ -3087,7 +3090,11 @@ function addRow(key, row) {
       if (check.disabled) check.checked = row.attuned = false;
     }
     if (key === "abilities") fields.querySelector('[data-field="level"]').disabled = Boolean(row.category);
-    if (key === "spells") fields.querySelector('[data-field="preparation"]').disabled = row.rank === "0";
+    if (key === "spells") {
+      const preparation = fields.querySelector('[data-field="preparation"]');
+      preparation.disabled = row.rank === "0";
+      preparation.value = row.preparation = preparation.disabled ? "always" : leveledPreparation;
+    }
   };
   for (const field of type.fields) {
     if (field.legacy || (key === "resources" && ["target", "targetName"].includes(field.key))) continue;
@@ -3110,6 +3117,7 @@ function addRow(key, row) {
         row.targetName = row.name.trim();
       }
       row[field.key] = value;
+      if (key === "spells" && field.key === "preparation") leveledPreparation = value;
       if (field.key === "name" && renamedCounters && row.name.trim()) {
         for (const counter of renamedCounters) counter.targetName = row.name.trim();
       }
@@ -3472,7 +3480,7 @@ function spellRankBadge(rank) {
 }
 
 function prepMark(status, cantrip) {
-  const label = cantrip ? "Заговор" : preparationOptions.find(([key]) => key === status)?.[1];
+  const label = cantrip ? "Заговор · Всегда подготовлено" : preparationOptions.find(([key]) => key === status)?.[1];
   const mark = el("span", status === "always" ? "★" : status === "prepared" ? "✓" : "",
     "spell-prep" + (status ? " " + status : ""));
   mark.setAttribute("aria-label", label);
@@ -4746,13 +4754,24 @@ function fitFieldPage(page) {
   }
   layout();
   fitAbilitySpan();
+  if (artifacts && actionMinimum() > actions.offsetHeight + 1 && artifacts.querySelectorAll(".artifact-entry").length > 5) {
+    const originalHeight = contentHeight(artifacts);
+    artifacts.classList.add("split-artifacts");
+    if (contentHeight(artifacts) >= originalHeight) artifacts.classList.remove("split-artifacts");
+    layout();
+    fitAbilitySpan();
+  }
   if (actionMinimum() > actions.offsetHeight + 1) {
-    // Keep room for each heading even when the page is overfull.
-    const available = actions.offsetHeight - actionGaps;
-    const artifactHeight = artifacts ? Math.min(contentHeight(artifacts), available * .25) : 0;
-    const abilityHeight = Math.min(contentHeight(abilities), (available - artifactHeight) * .4);
-    if (artifacts) actions.style.setProperty("--artifacts-height", Math.floor(artifactHeight) + "px");
-    actions.style.setProperty("--attacks-height", Math.floor(available - artifactHeight - abilityHeight) + "px");
+    // Cap only oversized panels. Short lists give their unused space to longer ones.
+    const heights = [attacks, abilities, artifacts].filter(Boolean).map(contentHeight).sort((a, b) => a - b);
+    let remaining = actions.getBoundingClientRect().height - actionGaps;
+    let cap = remaining / heights.length;
+    for (let i = 0; i < heights.length - 1 && heights[i] < cap; i++) {
+      remaining -= heights[i];
+      cap = remaining / (heights.length - i - 1);
+    }
+    actions.style.setProperty("--attacks-height", Math.min(contentHeight(attacks), cap) + "px");
+    if (artifacts) actions.style.setProperty("--artifacts-height", Math.min(contentHeight(artifacts), cap) + "px");
     fitAbilitySpan();
   }
   return overflowing();
