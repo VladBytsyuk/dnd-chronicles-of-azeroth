@@ -92,6 +92,25 @@
   .rows { display: grid; gap: 5px; }
   .editor .entry { min-width: 0; background: var(--bg); }
   .entry > summary, .editor .add-menu > summary { font-size: 14px; font-weight: 600; }
+  .entry > summary { position: relative; padding-inline-end: 48px; }
+  .row-grip {
+    position: absolute; inset: 2px 3px 2px auto; width: 36px; padding: 0; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: grab; touch-action: none; user-select: none;
+  }
+  .row-grip::before {
+    content: &quot;&quot;; display: block; margin: auto; width: 12px; height: 18px;
+    background: radial-gradient(circle, currentColor 1.45px, transparent 1.6px) 0 0 / 6px 6px;
+  }
+  .row-grip:active { cursor: grabbing; }
+  .moving-row { opacity: .5; }
+  .entry[data-drop=&quot;before&quot;] { box-shadow: 0 -3px var(--wine); }
+  .entry[data-drop=&quot;after&quot;] { box-shadow: 0 3px var(--wine); }
+  .row-ghost {
+    position: fixed; z-index: 100; padding: 6px 12px; border-radius: 7px; background: var(--wine); color: white;
+    max-width: min(320px, 90vw); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    pointer-events: none; font-size: 14px; font-weight: 600; box-shadow: 0 3px 12px #30251d33;
+  }
+  @media print { .row-ghost { display: none; } }
   .entry .row-actions { justify-content: space-between; }
   .entry .remove { margin-inline-start: auto; font-size: 13px; padding: 4px 8px; }
   .add-entry, .editor .add-menu > summary { justify-self: start; color: var(--gold); }
@@ -341,6 +360,8 @@
   .stat-head { padding: 1mm 1.35mm .9mm; }
   .stat-values { display: grid; grid-template-columns: 1fr 7mm; gap: 1mm; align-items: center; padding-block: .65mm .95mm; }
   .stat-values b { font-size: 17pt; line-height: 1.08; margin: 0; text-align: center; }
+  .stat-values:has(.roll-mark) { grid-template-columns: auto 1fr 7mm; }
+  .stat-values .roll-mark { margin: 0; }
   .stat-values small { font-size: 8pt; text-align: center; border-left: .2mm solid var(--accent); }
   .stat-row { display: grid; grid-template-columns: 1.8mm minmax(5.4mm, max-content) minmax(max-content, 1fr) auto;
     align-items: baseline; column-gap: .55mm; padding: .6mm .5mm; font-size: 7pt; line-height: 1.12; }
@@ -380,9 +401,12 @@
   .inventory-entry .entry-resources { grid-column: 1/-1; margin-bottom: .5mm; }
   .inventory-pencil { min-height: 3.5mm; border-bottom: .22mm solid #bac4b9; }
   .worn-gear:has(.inventory-entry, .worn-equipment) .extra-inventory-line { display: none; }
-  .panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5mm; margin: 0 0 .8mm; }
+  .panel-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .35mm 1.5mm; margin: 0 0 .8mm; }
   .panel-heading h3 { margin: 0; color: var(--accent-dark); font-size: 8.4pt; }
-  .panel-heading-note { min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-heading .panel-heading-note {
+    min-width: 0; margin-inline-start: auto; text-align: right; font-size: 6.5pt;
+    line-height: 1.15; overflow-wrap: anywhere;
+  }
   .artifact-panel { min-height: var(--bottom-panel-height); }
   .artifact-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 1mm; }
   .artifact-entry > .track-square { display: inline-grid; place-items: center; width: 3.2mm; height: 3.2mm;
@@ -510,8 +534,6 @@
   .layout-overflow-band { overflow-y: clip; }
   .identity-box { grid-template-rows: minmax(0,1fr) max-content max-content; }
   .magic-panel .spell-list { font-size: var(--copy-size, 8.5pt); }
-  :is(.background-box, .magic-panel) .panel-heading-note { white-space: normal; overflow: visible; }
-  .background-box .panel-heading { align-items: start; }
   .inventory-entry > span { min-width: 0; }
   .inventory-entry { grid-template-columns: minmax(0,1fr) fit-content(30%); }
   .short-portrait .gear-list:has(.inventory-entry) > .inventory-pencil { display: none; }
@@ -2439,6 +2461,10 @@ function normalizeCharacter(source) {
     const attr = plain(plain(data.attributes)[key]);
     result.attributes[key] = { score: normalizeValue(attrField, attr.score), save: normalizeValue(boolField, attr.save),
       override: normalizeValue(modField, attr.override) };
+    // Preserve the shape of old exports until a roll preference is set.
+    for (const field of [&quot;checkRoll&quot;, &quot;saveRoll&quot;]) {
+      if (attr[field] !== undefined) result.attributes[key][field] = normalizeValue(rollField, attr[field]);
+    }
   }
   for (const [key] of skills) {
     const skill = plain(plain(data.skills)[key]);
@@ -2450,6 +2476,10 @@ function normalizeCharacter(source) {
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === &quot;resources&quot; ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      if (abilityRowTypes.includes(key) &amp;&amp; /^\d{1,9}$/.test(row.order)) values.order = String(row.order);
+      if (abilityRowTypes.includes(key) &amp;&amp; row.hideInReference !== undefined) {
+        values.hideInReference = row.hideInReference === true;
+      }
       // Older exports omit the requirement and always show an attunement box.
       if (key === &quot;artifacts&quot; &amp;&amp; row.requiresAttunement !== undefined) {
         values.requiresAttunement = row.requiresAttunement !== false;
@@ -2632,6 +2662,15 @@ function setupFields() {
       createField({ ...modField, placeholder: &quot;Авто&quot; }, attr.override, value => { attr.override = value; }, &quot;Спасбросок&quot;)
     );
     body.append(row);
+    const rolls = el(&quot;div&quot;, undefined, &quot;fields&quot;);
+    for (const [field, caption] of [[&quot;checkRoll&quot;, &quot;Проверка характеристики&quot;], [&quot;saveRoll&quot;, &quot;Режим спасброска&quot;]]) {
+      const input = createField(selectField(field, caption, rollOptions), attr[field] || &quot;&quot;, value => {
+        attr[field] = value;
+      });
+      input.querySelector(&quot;select&quot;).setAttribute(&quot;aria-label&quot;, label + &quot; · &quot; + caption);
+      rolls.append(input);
+    }
+    body.append(rolls);
     for (const [skillKey, skillLabel] of skills.filter(([, , stat]) => stat === key)) {
       const entry = el(&quot;div&quot;, undefined, &quot;skill-edit&quot;);
       const skill = character.skills[skillKey];
@@ -2755,10 +2794,131 @@ function placeCounters() {
   updateRowCounts();
 }
 
+// Abilities, traits and maneuvers share a list but keep their own JSON arrays.
+const byRowOrder = (a, b) => Number(a.order ?? Number.MAX_SAFE_INTEGER) - Number(b.order ?? Number.MAX_SAFE_INTEGER);
+
+function rowPositions(list) {
+  return new Map(Array.from(list.children, (card, i) => [card, i]));
+}
+
+function storeAbilityOrder() {
+  const positions = rowPositions(rowList(&quot;abilities&quot;));
+  for (const key of abilityRowTypes) {
+    for (const row of character.rows[key]) row.order = String(positions.get(entryCards.get(row)));
+    character.rows[key].sort(byRowOrder);
+  }
+}
+
+function moveEntry(entry, key, before) {
+  const list = entry.parentElement;
+  if (before === entry || before === entry.nextElementSibling) return;
+  if (list.moveBefore) list.moveBefore(entry, before);
+  else list.insertBefore(entry, before);
+  if (abilityRowTypes.includes(key)) {
+    storeAbilityOrder();
+  } else {
+    // Only reorder siblings. Counters attached to other cards keep their slots.
+    const rows = character.rows[key];
+    const positions = rowPositions(list);
+    const slots = [], siblings = [];
+    rows.forEach((row, i) => {
+      const position = positions.get(entryCards.get(row));
+      if (position === undefined) return;
+      slots.push(i);
+      siblings[position] = row;
+    });
+    slots.forEach((slot, i) => { rows[slot] = siblings[i]; });
+  }
+  if (counterRowTypes.includes(key)) placeCounters();
+  changed();
+}
+
+function rowHandle(entry, key, title) {
+  const handle = el(&quot;button&quot;, &quot;&quot;, &quot;row-grip&quot;);
+  handle.type = &quot;button&quot;;
+  handle.title = &quot;Перетащить или переместить стрелками ↑ ↓&quot;;
+  handle.setAttribute(&quot;aria-keyshortcuts&quot;, &quot;ArrowUp ArrowDown Home End&quot;);
+  handle.addEventListener(&quot;click&quot;, event => event.preventDefault());
+  handle.addEventListener(&quot;keydown&quot;, event => {
+    if (entry.classList.contains(&quot;moving-row&quot;)) return;
+    const list = entry.parentElement;
+    if (event.key === &quot;ArrowUp&quot;) moveEntry(entry, key, entry.previousElementSibling || entry);
+    else if (event.key === &quot;ArrowDown&quot;) moveEntry(entry, key, entry.nextElementSibling?.nextElementSibling ?? null);
+    else if (event.key === &quot;Home&quot;) moveEntry(entry, key, list.firstElementChild);
+    else if (event.key === &quot;End&quot;) moveEntry(entry, key, null);
+    else return;
+    event.preventDefault();
+    handle.focus({ preventScroll: true });
+    handle.scrollIntoView({ block: &quot;nearest&quot; });
+    message(title.textContent + &quot; · позиция &quot; + (Array.from(list.children).indexOf(entry) + 1) + &quot; из &quot; + list.childElementCount);
+  });
+  handle.addEventListener(&quot;pointerdown&quot;, start => {
+    const list = entry.parentElement;
+    if (!start.isPrimary || start.button !== 0 || list.childElementCount < 2) return;
+    handle.setPointerCapture(start.pointerId);
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    const ghost = el(&quot;div&quot;, title.textContent, &quot;row-ghost&quot;);
+    let marker, before, frame, x = start.clientX, y = start.clientY;
+    function locate() {
+      marker?.removeAttribute(&quot;data-drop&quot;);
+      marker = null;
+      const rect = list.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top - 10 || y > rect.bottom + 10) return;
+      before = Array.from(list.children).find(card => {
+        const box = card.getBoundingClientRect();
+        return y < box.top + box.height / 2;
+      }) || null;
+      if (before === entry || before === entry.nextElementSibling) return;
+      marker = before || list.lastElementChild;
+      marker.dataset.drop = before ? &quot;before&quot; : &quot;after&quot;;
+    }
+    function scroll() {
+      const step = Math.max(0, y - innerHeight + 54) - Math.max(0, 54 - y);
+      if (step) {
+        window.scrollBy(0, Math.max(-20, Math.min(20, step / 3)));
+        locate();
+      }
+      frame = requestAnimationFrame(scroll);
+    }
+    function finish(event) {
+      if (event.pointerId != null &amp;&amp; event.pointerId !== start.pointerId) return;
+      listeners.abort();
+      cancelAnimationFrame(frame);
+      if (handle.hasPointerCapture(start.pointerId)) handle.releasePointerCapture(start.pointerId);
+      entry.classList.remove(&quot;moving-row&quot;);
+      ghost.remove();
+      marker?.removeAttribute(&quot;data-drop&quot;);
+      if (event.type === &quot;pointerup&quot; &amp;&amp; marker &amp;&amp; entry.isConnected) moveEntry(entry, key, before);
+    }
+    handle.addEventListener(&quot;pointermove&quot;, event => {
+      if (event.pointerId !== start.pointerId) return;
+      x = event.clientX;
+      y = event.clientY;
+      if (!ghost.isConnected) {
+        if (Math.hypot(x - start.clientX, y - start.clientY) < 5) return;
+        document.body.append(ghost);
+        entry.classList.add(&quot;moving-row&quot;);
+        frame = requestAnimationFrame(scroll);
+      }
+      ghost.style.left = Math.max(4, x - ghost.offsetWidth + 16) + &quot;px&quot;;
+      ghost.style.top = y + 14 + &quot;px&quot;;
+      locate();
+    }, options);
+    for (const name of [&quot;pointerup&quot;, &quot;pointercancel&quot;, &quot;lostpointercapture&quot;]) handle.addEventListener(name, finish, options);
+    window.addEventListener(&quot;blur&quot;, finish, options);
+    window.addEventListener(&quot;keydown&quot;, event => { if (event.key === &quot;Escape&quot;) finish(event); }, options);
+  });
+  return handle;
+}
+
 function setupRows() {
   entryCards.clear();
   for (const list of byId(&quot;editor&quot;).querySelectorAll('[id^=&quot;rows-&quot;]')) list.replaceChildren();
-  for (const key of [&quot;attacks&quot;, ...abilityRowTypes, &quot;artifacts&quot;, &quot;spells&quot;, &quot;items&quot;, &quot;resources&quot;]) {
+  const abilities = abilityRowTypes.flatMap(key => character.rows[key].map(row => ({ key, row })));
+  abilities.sort((a, b) => byRowOrder(a.row, b.row));
+  for (const { key, row } of abilities) addRow(key, row);
+  for (const key of [&quot;attacks&quot;, &quot;artifacts&quot;, &quot;spells&quot;, &quot;items&quot;, &quot;resources&quot;]) {
     for (const row of character.rows[key]) addRow(key, row);
   }
   placeCounters();
@@ -2767,6 +2927,10 @@ function setupRows() {
 function newEntry(key, row = emptyRow(rowTypes[key]), focusField = &quot;name&quot;) {
   character.rows[key].push(row);
   const entry = addRow(key, row);
+  if (abilityRowTypes.includes(key) &amp;&amp; abilityRowTypes.some((type, index) =>
+    character.rows[type].some(item => item.order !== undefined || index > abilityRowTypes.indexOf(key)))) {
+    storeAbilityOrder();
+  }
   placeCounters();
   revealControl(entry.querySelector('[data-field=&quot;' + focusField + '&quot;]'));
   changed();
@@ -2779,7 +2943,8 @@ function addRow(key, row) {
   const heading = el(&quot;summary&quot;);
   const title = el(&quot;span&quot;);
   const meta = el(&quot;span&quot;, &quot;&quot;, &quot;entry-meta&quot;);
-  heading.append(title, &quot; &quot;, meta);
+  const handle = rowHandle(entry, key, title);
+  heading.append(title, &quot; &quot;, meta, handle);
   const content = el(&quot;div&quot;, undefined, &quot;body&quot;);
   const fields = el(&quot;div&quot;, undefined, &quot;fields&quot;);
   const actions = el(&quot;div&quot;, undefined, &quot;row-actions&quot;);
@@ -2798,6 +2963,7 @@ function addRow(key, row) {
       traits: &quot;Черта&quot;, maneuvers: &quot;Оружейный приём&quot;,
       resources: row.maximum ? &quot;Макс. &quot; + row.maximum : &quot;&quot;
     }[key] || &quot;&quot;;
+    handle.setAttribute(&quot;aria-label&quot;, &quot;Переместить запись «&quot; + title.textContent + &quot;»&quot;);
     entry.querySelector(&quot;.remove&quot;)?.setAttribute(&quot;aria-label&quot;, &quot;Удалить запись «&quot; + title.textContent + &quot;»&quot;);
   };
   const updateFieldState = () => {
@@ -2845,6 +3011,10 @@ function addRow(key, row) {
     const destination = field.key === &quot;pinned&quot; ? actions
       : key === &quot;spells&quot; &amp;&amp; spellDetailFields.has(field.key) ? extraFields : fields;
     destination.append(input);
+  }
+  if (abilityRowTypes.includes(key)) {
+    actions.append(createField(flag(&quot;hideInReference&quot;, &quot;Скрывать в справочнике&quot;), row.hideInReference === true,
+      value => { row.hideInReference = value; }));
   }
   const remove = el(&quot;button&quot;, &quot;Удалить&quot;, &quot;remove&quot;);
   remove.setAttribute(&quot;aria-label&quot;, &quot;Удалить запись «&quot; + (row.name || type.item) + &quot;»&quot;);
@@ -3065,7 +3235,9 @@ function pinnedOnSheet(row) {
 function selectedRows(rows, limit) {
   const selected = rows.filter(pinnedOnSheet);
   if (selected.length < limit) {
-    selected.push(...rows.filter(row => !pinnedOnSheet(row)).slice(0, limit - selected.length));
+    // Pinning chooses which rows fit, not their relative positions.
+    const optional = rows.filter(row => !pinnedOnSheet(row)).slice(0, limit - selected.length);
+    return rows.filter(row => pinnedOnSheet(row) || optional.includes(row));
   }
   return selected;
 }
@@ -3793,9 +3965,10 @@ function statBox(data, key, label, proficiency) {
   const save = attr.override || (mod === &quot;&quot; ? &quot;&quot; : mod + (attr.save ? proficiency : 0));
   const head = el(&quot;div&quot;, undefined, &quot;stat-head&quot;);
   const values = el(&quot;div&quot;, undefined, &quot;stat-values&quot;);
+  if (attr.checkRoll) values.append(rollMark(attr.checkRoll));
   values.append(el(&quot;b&quot;, signed(mod)), el(&quot;small&quot;, attr.score || &quot;—&quot;));
   head.append(blockHeading(&quot;p&quot;, label, &quot;stat-title&quot;), values);
-  const body = box(&quot;&quot;, [head, statRow(&quot;Спасбросок&quot;, save, attr.save ? &quot;1&quot; : &quot;0&quot;)], &quot;stat-box&quot;);
+  const body = box(&quot;&quot;, [head, statRow(&quot;Спасбросок&quot;, save, attr.save ? &quot;1&quot; : &quot;0&quot;, attr.saveRoll)], &quot;stat-box&quot;);
   for (const [skillKey, skillLabel, stat] of skills.filter(([, , stat]) => stat === key)) {
     const skill = data.skills[skillKey];
     body.append(statRow(skillLabel, skillTotal(data, skillKey, stat, proficiency), skill.proficiency, skill.roll));
@@ -3876,7 +4049,8 @@ function entriesWithResources({ rows, fields }) {
   };
   const abilities = abilityCategories.map(([category, label]) => {
     const group = entries.filter(row => row.category === category);
-    if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
+    if (group.some(row => row.order !== undefined)) group.sort(byRowOrder);
+    else if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
     return [categoryNames[category] || label, group, headingIcons[label] || headingIcons[&quot;Способности&quot;]];
   }).filter(([, group]) => group.length);
   return { abilities, attacks, artifacts, items };
@@ -3904,7 +4078,7 @@ function abilityList(groups) {
 
 function actionColumn(data, entries) {
   const column = el(&quot;div&quot;, undefined, &quot;sheet-column action-column&quot;);
-  const attacks = selectedRows(entries.attacks, 4);
+  const attacks = entries.attacks.filter(attack => attack.pinned);
   const attacksTable = textTable([&quot;Название&quot;, &quot;Попад.&quot;, &quot;Урон&quot;, &quot;Заметка&quot;], attacks.map(row => {
     const label = el(&quot;span&quot;, undefined, &quot;attack-name&quot;);
     const mark = actionSymbol(row.timing || &quot;Действие&quot;);
@@ -3916,13 +4090,10 @@ function actionColumn(data, entries) {
   const attackRows = Array.from(attacksTable.tBodies[0].rows);
   for (const [index, attack] of attacks.entries()) {
     const row = attackRows[index];
-    const optional = !pinnedOnSheet(attack);
-    row.toggleAttribute(&quot;data-sheet-optional&quot;, optional);
     const counters = printedResources(attack);
     if (!counters.length) continue;
     row.classList.add(&quot;attack-with-resources&quot;);
     const countersRow = el(&quot;tr&quot;, undefined, &quot;attack-counters&quot;);
-    countersRow.toggleAttribute(&quot;data-sheet-optional&quot;, optional);
     const cell = countersRow.insertCell();
     cell.colSpan = row.cells.length;
     const paired = counters.length === 2 &amp;&amp; counters.every(counter => counter.querySelector(&quot;.tracker&quot;));
@@ -4477,7 +4648,7 @@ function fitFieldPage(page) {
 function renderCharacterSheet(source, sheet, warning = null) {
   const data = normalizeCharacter(source);
   const entries = entriesWithResources(data);
-  const referenceAbilities = entries.abilities.map(([label, rows]) => [label, rows.filter(row => !row.resourceOnly)])
+  const referenceAbilities = entries.abilities.map(([label, rows]) => [label, rows.filter(row => !row.resourceOnly &amp;&amp; !row.hideInReference)])
     .filter(([, rows]) => rows.length);
   const spells = spellSections(data.rows.spells);
   const page = mainPage(data, entries, spells);
@@ -4505,7 +4676,7 @@ function renderCharacterSheet(source, sheet, warning = null) {
       labels.add(heading?.textContent || (box.classList.contains(&quot;identity-box&quot;) ? &quot;Имя и класс&quot; : &quot;Характеристики и легенда&quot;));
     }
     const longestAttackNote = overflowing.some(box => box.classList.contains(&quot;attacks-box&quot;))
-      ? selectedRows(entries.attacks, 4).filter(attack => attack.pinned &amp;&amp; attack.name &amp;&amp; attack.note)
+      ? entries.attacks.filter(attack => attack.pinned &amp;&amp; attack.name &amp;&amp; attack.note)
         .reduce((longest, attack) => !longest || attack.note.length > longest.note.length ? attack : longest, null)
       : null;
     const guidance = longestAttackNote ? &quot; Начни с заметки к атаке «&quot; + longestAttackNote.name + &quot;».&quot; : &quot;&quot;;
