@@ -192,6 +192,19 @@
   }
   .qr-reference { display: grid; gap: .7mm; text-align: center; color: var(--accent-dark); font-size: 7pt; text-decoration: none; }
   .qr-reference svg { display: block; width: 31mm; height: 31mm; background: white; }
+  .many-ability-groups .reference-row { margin-bottom: .75mm; padding-block: .4mm; }
+  .reference-page { font-family: Arial, sans-serif; font-size: 9pt; }
+  .reference-page.with-spell-link { line-height: 1.14; }
+  .with-spell-link .reference-row { margin-bottom: .85mm; padding-block: .45mm; }
+  .with-spell-link .reference-row p + p { margin-top: .25mm; }
+  .with-spell-link .reference-heading { margin-bottom: 1.5mm; padding-block: 1mm; }
+  .with-spell-link .reference-row:has(.text-list),
+  .with-spell-link .reference-row .text-list { break-inside: auto; }
+  .with-spell-link .reference-row .text-list li { break-inside: avoid; }
+  .spell-link { break-inside: avoid; }
+  .spell-link .qr-reference { display: flex; gap: 3mm; align-items: center; text-align: left; }
+  .spell-link svg { flex: none; }
+  .spell-link .qr-reference span { white-space: normal; overflow-wrap: anywhere; font-size: 8pt; }
   .qr-reference span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .goal-box { font-size: 8.5pt; overflow-wrap: anywhere; }
   .goal-box .sheet-prose { font-size: inherit; }
@@ -284,7 +297,8 @@
   .spell-list .spell-summary { break-inside: avoid; }
   .spell-prep { display: inline-grid; flex: none; place-items: center; width: 3.1mm; height: 3.1mm; border: .2mm solid var(--accent-dark);
     color: var(--accent-dark); border-radius: 50%; font: 750 6.6pt/1 system-ui, sans-serif; }
-  .spell-prep.prepared, .spell-prep.always { background: var(--accent-light); }
+  .spell-summary:not(:has(> .spell-prep)) { grid-template-columns: minmax(0,1fr) auto; }
+  .spell-prep.prepared { background: var(--accent-light); }
   .slot-pips { display: flex; gap: .65mm; flex-wrap: wrap; align-items: center; }
   .round-pip { display: inline-block; flex: none; border: .23mm solid var(--accent-dark); border-radius: 50%; width: 3.15mm; height: 3.15mm; }
   .slot-pips .round-pip { width: 2.65mm; height: 2.65mm; }
@@ -500,7 +514,6 @@
   }
   .extend-abilities .ability-list { columns: 3; }
   .sense-strip { grid-template-columns: 1fr 1fr; }
-  .spell-prep.always { background: var(--accent-dark); color: white; }
   .sheet-icon[aria-label=&quot;Реакция&quot;] { width: 1em; height: 1em; vertical-align: -.1em; }
   .action-key { border: .22mm solid black; background: white; text-align: center; padding: .7mm; font-size: 7pt; }
   .action-key .sheet-icon { width: 1em; height: 1em; }
@@ -2188,7 +2201,11 @@ const coins = [[&quot;gold&quot;, &quot;ЗМ&quot;, &quot;Золотые&quot;],
 const recoveryOptions = [[&quot;&quot;, &quot;—&quot;], [&quot;short&quot;, &quot;Короткий отдых&quot;], [&quot;long&quot;, &quot;Долгий отдых&quot;], [&quot;either&quot;, &quot;Короткий или долгий отдых&quot;]];
 const rollOptions = [[&quot;&quot;, &quot;Без пометки&quot;], [&quot;advantage&quot;, &quot;Преимущество&quot;], [&quot;disadvantage&quot;, &quot;Помеха&quot;]];
 const rollField = selectField(&quot;roll&quot;, &quot;Бросок&quot;, rollOptions);
-const abilityCategories = [[&quot;race&quot;, &quot;Раса&quot;], [&quot;trait&quot;, &quot;Черты&quot;], [&quot;&quot;, &quot;Класс&quot;]];
+const abilityCategories = [
+  [&quot;race&quot;, &quot;Раса&quot;], [&quot;&quot;, &quot;Класс&quot;], [&quot;subclass&quot;, &quot;Подкласс&quot;], [&quot;background&quot;, &quot;Предыстория&quot;],
+  [&quot;trait&quot;, &quot;Черты&quot;], [&quot;tools&quot;, &quot;Инструменты&quot;], [&quot;equipment&quot;, &quot;Снаряжение&quot;],
+  [&quot;special&quot;, &quot;Особые способности&quot;], [&quot;maneuver&quot;, &quot;Оружейные приёмы&quot;]
+];
 const combatTiming = [&quot;Действие&quot;, &quot;Бонусное действие&quot;, &quot;Реакция&quot;];
 const abilityTiming = [...combatTiming, &quot;Без действия&quot;, &quot;Постоянно&quot;, &quot;При действии Атака&quot;, &quot;При попадании&quot;,
   &quot;В начале хода&quot;, &quot;В конце хода&quot;, &quot;Вне боя&quot;, &quot;Зависит от эффекта&quot;];
@@ -2306,6 +2323,9 @@ const groups = {
     ...coins.map(([key, , label]) => intField(key, label + &quot; монеты&quot;, 0, 999999)),
     textField(&quot;equipment&quot;, &quot;Броня и экипировка на герое&quot;, { wide: true, max: 500 })
   ],
+  &quot;reference-layout-fields&quot;: [
+    selectField(&quot;referenceColumns&quot;, &quot;Количество столбцов&quot;, [[&quot;&quot;, &quot;2 столбца&quot;], [&quot;3&quot;, &quot;3 столбца&quot;]])
+  ],
   &quot;source-fields&quot;: references.map(([key, label]) => textField(key, label,
     { max: 600, placeholder: &quot;https://…&quot;, inputType: &quot;url&quot; }))
 };
@@ -2315,6 +2335,9 @@ const resourceTargets = [[&quot;&quot;, &quot;Способности&quot;], [&q
 const rowTypes = {
   attacks: { item: &quot;Атака&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;hit&quot;, &quot;Попадание / СЛ&quot;, { max: 50 }),
+    selectField(&quot;saveAbility&quot;, &quot;Спасбросок цели&quot;, [
+      [&quot;&quot;, &quot;Нет&quot;], ...attributes.map(([key, short, label]) => [key, label + &quot; · Сп. &quot; + short])
+    ]),
     selectField(&quot;attackAbility&quot;, &quot;Характеристика атаки&quot;, attributes.map(([key, , label]) => [key, label])),
     flag(&quot;weaponProficiency&quot;, &quot;Владеет этим оружием&quot;),
     textField(&quot;damage&quot;, &quot;Урон&quot;, { max: 100, placeholder: &quot;=1к8 + СИЛ | рубящий&quot; }),
@@ -2323,15 +2346,18 @@ const rowTypes = {
   ] },
   abilities: { item: &quot;Способность&quot;, pinDefault: true, fields: [
     textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;category&quot;, &quot;Раздел&quot;, abilityCategories),
-    intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
+    textField(&quot;source&quot;, &quot;Источник или тип&quot;), intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
     areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;),
     textField(&quot;uses&quot;, &quot;Максимум применений&quot;, { placeholder: &quot;3&quot;, max: 40 }), textField(&quot;reset&quot;, &quot;Восстановление&quot;, { max: 100 }), pinned
   ] },
   maneuvers: { item: &quot;Приём&quot;, pinDefault: true, fields: [
-    textField(&quot;name&quot;, &quot;Название приёма&quot;), abilityTimingField, areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
+    textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;category&quot;, &quot;Раздел&quot;, abilityCategories),
+    textField(&quot;source&quot;, &quot;Источник или тип&quot;), intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
+    areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
   traits: { item: &quot;Черта&quot;, pinDefault: true, fields: [
-    textField(&quot;name&quot;, &quot;Название&quot;), textField(&quot;source&quot;, &quot;Источник или тип&quot;), abilityTimingField,
+    textField(&quot;name&quot;, &quot;Название&quot;), selectField(&quot;category&quot;, &quot;Раздел&quot;, abilityCategories),
+    textField(&quot;source&quot;, &quot;Источник или тип&quot;), intField(&quot;level&quot;, &quot;Уровень получения&quot;, 1, 20), abilityTimingField,
     areaField(&quot;summary&quot;, &quot;Описание для справочника&quot;), pinned
   ] },
   artifacts: { item: &quot;Артефакт&quot;, pinDefault: true, fields: [
@@ -2427,6 +2453,9 @@ function normalizeCharacter(source) {
   const result = { id: typeof data.id === &quot;string&quot; &amp;&amp; /^[a-z0-9-]{8,120}$/i.test(data.id) ? data.id : newId(),
     fields: {}, attributes: {}, skills: {}, rows: {}, portrait: &quot;&quot; };
   for (const field of Object.values(groups).flat()) result.fields[field.key] = normalizeValue(field, fields[field.key]);
+  if (!result.fields.referenceColumns) delete result.fields.referenceColumns;
+  if (fields.spellReferenceQr === true) result.fields.spellReferenceQr = true;
+  if (fields.printAlwaysOnly !== undefined) result.fields.printAlwaysOnly = fields.printAlwaysOnly === true;
   const magicAbility = identityKey(fields.spellAbility);
   result.fields.spellAbility = Array.from(spellAbilities).find(([name, key]) =>
     [identityKey(name), key, identityKey(attributes.find(([stat]) => stat === key)[1])].includes(magicAbility))?.[0] ?? &quot;&quot;;
@@ -2478,6 +2507,11 @@ function normalizeCharacter(source) {
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === &quot;resources&quot; ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      if (abilityRowTypes.includes(key)) {
+        for (const prop of [&quot;source&quot;, &quot;category&quot;, &quot;level&quot;]) {
+          if (row[prop] === undefined &amp;&amp; (key !== &quot;abilities&quot; || prop === &quot;source&quot;)) delete values[prop];
+        }
+      }
       if (abilityRowTypes.includes(key) &amp;&amp; /^\d{1,9}$/.test(row.order)) values.order = String(row.order);
       if (abilityRowTypes.includes(key) &amp;&amp; row.hideInReference !== undefined) {
         values.hideInReference = row.hideInReference === true;
@@ -2487,12 +2521,15 @@ function normalizeCharacter(source) {
         values.requiresAttunement = row.requiresAttunement !== false;
         if (!values.requiresAttunement) values.attuned = false;
       }
-      if (key === &quot;attacks&quot;) values.attackAbility ||= &quot;str&quot;;
+      if (key === &quot;attacks&quot;) {
+        values.attackAbility ||= &quot;str&quot;;
+        if (!values.saveAbility) delete values.saveAbility;
+      }
       if ((key === &quot;traits&quot; || key === &quot;maneuvers&quot;) &amp;&amp; row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === &quot;resources&quot; &amp;&amp; row.legacyValue &amp;&amp; values.current === &quot;&quot; &amp;&amp; values.maximum === &quot;&quot;) values.legacyValue = row.legacyValue;
       if (key === &quot;spells&quot; &amp;&amp; values.rank === &quot;0&quot;) values.preparation = &quot;always&quot;;
       return values;
-    }).filter(row => type.fields.some(field => ![&quot;carried&quot;, &quot;category&quot;, &quot;level&quot;, &quot;target&quot;, &quot;attackAbility&quot;, &quot;weaponProficiency&quot;].includes(field.key) &amp;&amp; (field.type === &quot;checkbox&quot;
+    }).filter(row => type.fields.some(field => ![&quot;carried&quot;, &quot;category&quot;, &quot;level&quot;, &quot;target&quot;, &quot;attackAbility&quot;, &quot;saveAbility&quot;, &quot;weaponProficiency&quot;].includes(field.key) &amp;&amp; (field.type === &quot;checkbox&quot;
       ? field.key !== &quot;pinned&quot; &amp;&amp; row[field.key] : row[field.key] !== &quot;&quot;)) || row.legacyValue) : [];
   }
   if (typeof data.portrait === &quot;string&quot; &amp;&amp; data.portrait.length < 500000 &amp;&amp;
@@ -2622,6 +2659,28 @@ function createTimingField(field, value, update) {
   return group;
 }
 
+function setupSpellPrint() {
+  const f = character.fields;
+  const mode = selectField(&quot;spellPrintMode&quot;, &quot;Заклинания в справочнике&quot;, [
+    [&quot;all&quot;, &quot;Все описания&quot;], [&quot;always&quot;, &quot;Только всегда подготовленные и заговоры&quot;],
+    [&quot;qr&quot;, &quot;Ссылка и QR-код вместо описаний&quot;]
+  ]);
+  const url = byId(&quot;source-fields&quot;).querySelector('[data-field=&quot;spellReference&quot;]');
+  url.parentElement.classList.add(&quot;wide&quot;);
+  url.parentElement.hidden = !f.spellReferenceQr;
+  // Never truncate a pasted URL to a different, apparently valid filter.
+  url.removeAttribute(&quot;maxlength&quot;);
+  const select = createField({ ...mode, wide: true }, f.spellReferenceQr ? &quot;qr&quot; : f.printAlwaysOnly ? &quot;always&quot; : &quot;all&quot;, value => {
+    if (value === &quot;qr&quot;) f.spellReferenceQr = true;
+    else {
+      delete f.spellReferenceQr;
+      f.printAlwaysOnly = value === &quot;always&quot;;
+    }
+    url.parentElement.hidden = value !== &quot;qr&quot;;
+  });
+  byId(&quot;spell-print-fields&quot;).replaceChildren(select, url.parentElement);
+}
+
 function setupFields() {
   for (const [target, fields] of Object.entries(groups)) {
     byId(target).replaceChildren(...fields.filter(field => !field.legacy).map(field => {
@@ -2643,6 +2702,7 @@ function setupFields() {
       });
     }));
   }
+  setupSpellPrint();
   refreshClassLabels();
   refreshSpecialization();
   byId(&quot;legacy-wallet&quot;).textContent = character.legacyWallet ? &quot;Прежняя запись кошелька: &quot; + character.legacyWallet : &quot;&quot;;
@@ -2738,6 +2798,8 @@ function emptyRow(type) {
 }
 
 const abilityRowTypes = [&quot;abilities&quot;, &quot;traits&quot;, &quot;maneuvers&quot;];
+// Старые листы задавали раздел черт и приёмов только именем списка.
+const categoryOf = (key, row) => row.category ?? (key === &quot;traits&quot; ? &quot;trait&quot; : key === &quot;maneuvers&quot; ? &quot;maneuver&quot; : &quot;&quot;);
 const counterRowTypes = [&quot;attacks&quot;, ...abilityRowTypes, &quot;artifacts&quot;, &quot;items&quot;];
 const entryCards = new Map();
 const spellDetailFields = new Set([&quot;english&quot;, &quot;concentration&quot;, &quot;ritual&quot;, &quot;verbal&quot;, &quot;somatic&quot;, &quot;material&quot;, &quot;materials&quot;]);
@@ -2958,24 +3020,31 @@ function addRow(key, row) {
   let renamedCounters = null;
   const updateHeading = () => {
     title.textContent = row.name.trim() || (key === &quot;spells&quot; &amp;&amp; row.english.trim()) || type.item;
-    meta.textContent = {
-      spells: key === &quot;spells&quot; ? spellRank(row) : &quot;&quot;,
-      items: row.carried === &quot;worn&quot; ? &quot;Надето&quot; : &quot;В рюкзаке&quot;,
-      abilities: abilityCategories.find(([value]) => value === row.category)?.[1],
-      traits: &quot;Черта&quot;, maneuvers: &quot;Оружейный приём&quot;,
-      resources: row.maximum ? &quot;Макс. &quot; + row.maximum : &quot;&quot;
-    }[key] || &quot;&quot;;
+    meta.textContent = abilityRowTypes.includes(key)
+      ? abilityCategories.find(([id]) => id === categoryOf(key, row))?.[1]
+      : {
+          spells: key === &quot;spells&quot; ? spellRank(row) : &quot;&quot;,
+          items: row.carried === &quot;worn&quot; ? &quot;Надето&quot; : &quot;В рюкзаке&quot;,
+          resources: row.maximum ? &quot;Макс. &quot; + row.maximum : &quot;&quot;
+        }[key] || &quot;&quot;;
     handle.setAttribute(&quot;aria-label&quot;, &quot;Переместить запись «&quot; + title.textContent + &quot;»&quot;);
     entry.querySelector(&quot;.remove&quot;)?.setAttribute(&quot;aria-label&quot;, &quot;Удалить запись «&quot; + title.textContent + &quot;»&quot;);
   };
   let leveledPreparation = row.rank === &quot;0&quot; ? &quot;&quot; : row.preparation;
   const updateFieldState = () => {
+    if (key === &quot;attacks&quot;) {
+      for (const prop of [&quot;attackAbility&quot;, &quot;weaponProficiency&quot;]) {
+        fields.querySelector('[data-field=&quot;' + prop + '&quot;]').disabled = Boolean(row.saveAbility);
+      }
+    }
     if (key === &quot;artifacts&quot;) {
       const check = fields.querySelector('[data-field=&quot;attuned&quot;]');
       check.disabled = row.requiresAttunement === false;
       if (check.disabled) check.checked = row.attuned = false;
     }
-    if (key === &quot;abilities&quot;) fields.querySelector('[data-field=&quot;level&quot;]').disabled = Boolean(row.category);
+    if (abilityRowTypes.includes(key)) {
+      fields.querySelector('[data-field=&quot;level&quot;]').disabled = ![&quot;&quot;, &quot;subclass&quot;].includes(categoryOf(key, row));
+    }
     if (key === &quot;spells&quot;) {
       const preparation = fields.querySelector('[data-field=&quot;preparation&quot;]');
       preparation.disabled = row.rank === &quot;0&quot;;
@@ -2994,7 +3063,7 @@ function addRow(key, row) {
         updateFieldState();
       }));
     }
-    const input = createField(field, row[field.key], value => {
+    const input = createField(field, field.key === &quot;category&quot; ? categoryOf(key, row) : row[field.key], value => {
       if (field.key === &quot;name&quot; &amp;&amp; canHaveCounters &amp;&amp; renamedCounters === null) {
         const index = editorResourceIndex();
         renamedCounters = character.rows.resources.filter(counter => resourceOwner(index, counter) === row);
@@ -3254,6 +3323,12 @@ const formulaAliases = Object.fromEntries(attributes.flatMap(([key, ru]) => [[ke
 formulaAliases.БМ = formulaAliases.PB = &quot;proficiency&quot;;
 
 function evaluateAttack(value, data, hit = false) {
+  if (hit) {
+    const save = value.trim().match(/^(?:сп\.?|спас\.|спасбросок)\s*([а-я]{3})$/iu);
+    if (save &amp;&amp; attributes.some(([, short]) => short === save[1].toUpperCase())) {
+      return { text: &quot;Сп. &quot; + save[1].toUpperCase() };
+    }
+  }
   const [raw, ...labels] = value.split(&quot;|&quot;);
   const wordPattern = /[\p{L}]+/gu;
   const formula = raw.trimStart().startsWith(&quot;=&quot;) ||
@@ -3332,6 +3407,8 @@ function evaluateAttack(value, data, hit = false) {
 }
 
 function attackHit(row, data) {
+  const save = attributes.find(([key]) => key === row.saveAbility);
+  if (save) return { text: &quot;Сп. &quot; + save[1] };
   if (row.hit.trim()) return evaluateAttack(row.hit, data, true);
   const bonus = modifier(data.attributes[row.attackAbility || &quot;str&quot;].score);
   return {
@@ -3344,10 +3421,10 @@ function refreshAttackCalculations(data) {
     const row = character.rows.attacks[index];
     const hit = attackHit(row, data);
     const damage = evaluateAttack(row.damage, data);
-    entry.querySelector('[data-field=&quot;hit&quot;]').placeholder = row.hit.trim() || !hit.text
+    entry.querySelector('[data-field=&quot;hit&quot;]').placeholder = row.saveAbility ? &quot;СЛ (не печатается)&quot; : row.hit.trim() || !hit.text
       ? &quot;Бонус, СЛ или формула&quot; : &quot;Авто: &quot; + hit.text;
     entry.querySelector(&quot;.attack-calculation&quot;).textContent = join(
-      hit.formula &amp;&amp; &quot;Попадание: &quot; + (hit.error || hit.text),
+      (row.saveAbility || hit.formula) &amp;&amp; &quot;Попадание: &quot; + (hit.error || hit.text),
       damage.formula &amp;&amp; &quot;Урон: &quot; + (damage.error || damage.text)
     );
   });
@@ -3365,9 +3442,9 @@ function spellRankBadge(rank) {
   return badge;
 }
 
-function prepMark(status, cantrip) {
-  const label = cantrip ? &quot;Заговор · Всегда подготовлено&quot; : preparationOptions.find(([key]) => key === status)?.[1];
-  const mark = el(&quot;span&quot;, status === &quot;always&quot; ? &quot;★&quot; : status === &quot;prepared&quot; ? &quot;✓&quot; : &quot;&quot;,
+function prepMark(status) {
+  const label = preparationOptions.find(([key]) => key === status)?.[1];
+  const mark = el(&quot;span&quot;, status === &quot;prepared&quot; ? &quot;✓&quot; : &quot;&quot;,
     &quot;spell-prep&quot; + (status ? &quot; &quot; + status : &quot;&quot;));
   mark.setAttribute(&quot;aria-label&quot;, label);
   mark.title = label;
@@ -3509,7 +3586,8 @@ function spellList(spells, previousRank) {
     const title = row.name || row.english;
     const name = el(&quot;span&quot;, timedName(title, row.timing));
     name.title = title;
-    item.append(prepMark(row.preparation, row.rank === &quot;0&quot;), name);
+    if (row.preparation !== &quot;always&quot;) item.append(prepMark(row.preparation));
+    item.append(name);
     if (row.concentration || row.ritual) {
       const symbols = el(&quot;span&quot;, undefined, &quot;spell-symbols&quot;);
       if (row.concentration) symbols.append(sheetIcon(&quot;concentration&quot;, { label: &quot;Концентрация&quot; }));
@@ -4030,8 +4108,8 @@ function resourceOwner(index, resource) {
 function entriesWithResources({ rows, fields }) {
   const entries = [
     ...rows.abilities.map(row => ({ ...row, fallback: &quot;Способность&quot;, resources: [] })),
-    ...rows.traits.map(row => ({ ...row, category: &quot;trait&quot;, fallback: &quot;Черта&quot;, resources: [] })),
-    ...rows.maneuvers.map(row => ({ ...row, category: &quot;trait&quot;, fallback: &quot;Приём&quot;, resources: [] }))
+    ...rows.traits.map(row => ({ ...row, category: categoryOf(&quot;traits&quot;, row), fallback: &quot;Черта&quot;, resources: [] })),
+    ...rows.maneuvers.map(row => ({ ...row, category: categoryOf(&quot;maneuvers&quot;, row), fallback: &quot;Приём&quot;, resources: [] }))
   ];
   const attacks = rows.attacks.map(row => ({ ...row, resources: [] }));
   const artifacts = rows.artifacts.map(row => ({ ...row, resources: [] }));
@@ -4052,13 +4130,14 @@ function entriesWithResources({ rows, fields }) {
     }
   }
   const categoryNames = {
+    subclass: fields.subclass, background: fields.background,
     race: raceLabel(fields.race, fields.gender),
     &quot;&quot;: classLabel(fields.className, fields.gender)
   };
   const abilities = abilityCategories.map(([category, label]) => {
     const group = entries.filter(row => row.category === category);
     if (group.some(row => row.order !== undefined)) group.sort(byRowOrder);
-    else if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
+    else if (!category || category === &quot;subclass&quot;) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
     return [categoryNames[category] || label, group, headingIcons[label] || headingIcons[&quot;Способности&quot;]];
   }).filter(([, group]) => group.length);
   return { abilities, attacks, artifacts, items };
@@ -4092,7 +4171,8 @@ function actionColumn(data, entries) {
     const mark = actionSymbol(row.timing || &quot;Действие&quot;);
     if (mark) label.append(el(&quot;span&quot;, mark, &quot;attack-mark&quot;));
     label.append(el(&quot;span&quot;, row.name));
-    return [label, attackHit(row, data).text, evaluateAttack(row.damage, data).text, row.note];
+    const hit = attackHit(row, data).text;
+    return [label, hit.startsWith(&quot;Сп. &quot;) ? hit.replace(&quot; &quot;, &quot;\u00a0&quot;) : hit, evaluateAttack(row.damage, data).text, row.note];
   }), [33, 14, 24, 29]);
   attacksTable.classList.add(&quot;attack-table&quot;);
   const attackRows = Array.from(attacksTable.tBodies[0].rows);
@@ -4377,8 +4457,8 @@ function referenceEntry(title, meta, summary) {
   const row = el(&quot;div&quot;, undefined, &quot;reference-row&quot;);
   const name = el(&quot;p&quot;);
   name.append(el(&quot;strong&quot;, title));
+  if (meta) name.append(&quot;  &quot;, el(&quot;span&quot;, meta, &quot;sheet-muted&quot;));
   row.append(name);
-  if (meta) row.append(el(&quot;p&quot;, meta, &quot;sheet-muted&quot;));
   if (summary) appendTextMarkdown(row, summary);
   return row;
 }
@@ -4399,14 +4479,17 @@ function referencePage(data, abilities, spells) {
     sources.style.setProperty(&quot;--source-columns&quot;, Math.max(4, sources.childElementCount));
   }
 
-  if (!(sources.childElementCount || abilities.length || rows.artifacts.length || rows.spells.length)) return null;
+  const hasSpells = fields.spellReferenceQr || spells.some(([, ranks]) => ranks.length);
+  if (!(sources.childElementCount || abilities.length || rows.artifacts.length || hasSpells)) return null;
   const page = el(&quot;article&quot;, undefined, &quot;paper supplement reference-page&quot;);
+  if (abilities.length >= 5) page.classList.add(&quot;many-ability-groups&quot;);
   const header = el(&quot;header&quot;, undefined, &quot;reference-heading&quot;);
   header.append(blockHeading(&quot;h2&quot;, &quot;Справочник персонажа&quot;));
   page.append(header);
   if (sources.childElementCount) page.append(sources);
 
   const flow = el(&quot;div&quot;, undefined, &quot;reference-flow&quot;);
+  if (fields.referenceColumns === &quot;3&quot;) flow.style.columnCount = &quot;3&quot;;
   if (abilities.length) {
     const section = bookSection(&quot;Способности&quot;);
     for (const [label, entries] of abilities) {
@@ -4421,7 +4504,17 @@ function referencePage(data, abilities, spells) {
   if (rows.artifacts.length) flow.append(bookSection(&quot;Артефакты&quot;, ...rows.artifacts.map(row =>
     referenceEntry(row.name || &quot;Артефакт&quot;, &quot;&quot;, row.summary))));
 
-  if (rows.spells.length) {
+  if (fields.spellReferenceQr) {
+    page.classList.add(&quot;with-spell-link&quot;);
+    const link = referenceCode(fields.spellReference, &quot;Заклинания&quot;);
+    const section = bookSection(&quot;Заклинания&quot;);
+    section.classList.add(&quot;spell-link&quot;);
+    if (link) {
+      link.querySelector(&quot;span&quot;).textContent = link.href;
+      section.append(link);
+    } else section.append(el(&quot;p&quot;, &quot;Укажите ссылку на заклинания в редакторе.&quot;));
+    flow.append(section);
+  } else if (hasSpells) {
     const section = bookSection(&quot;Заклинания&quot;);
     for (const [label, ranks] of spells) {
       if (!ranks.length) continue;
@@ -4479,6 +4572,14 @@ function sheetRequirements(data) {
     }
   }
   if (!data.portrait) missing.push({ label: &quot;Портрет&quot;, control: byId(&quot;portrait&quot;) });
+  if (data.fields.spellReferenceQr) {
+    const control = byId(&quot;spell-print-fields&quot;).querySelector('[data-field=&quot;spellReference&quot;]');
+    const url = safeReference(control.value);
+    if (!url || url.href.length > maxReferenceLength || control.value.trim().length > maxReferenceLength) {
+      missing.push({ label: &quot;ссылку на заклинания (HTTP или HTTPS, до &quot; + maxReferenceLength + &quot; символов после кодирования)&quot;,
+        control, invalidValue: true });
+    }
+  }
   for (const [key, label] of showReferenceQr ? references : []) {
     const value = data.fields[key];
     const url = safeReference(value);
@@ -4669,7 +4770,7 @@ function renderCharacterSheet(source, sheet, warning = null) {
   const entries = entriesWithResources(data);
   const referenceAbilities = entries.abilities.map(([label, rows]) => [label, rows.filter(row => !row.resourceOnly &amp;&amp; !row.hideInReference)])
     .filter(([, rows]) => rows.length);
-  const spells = spellSections(data.rows.spells);
+  const spells = spellSections(data.fields.printAlwaysOnly ? data.rows.spells.filter(row => row.preparation === &quot;always&quot;) : data.rows.spells);
   const page = mainPage(data, entries, spells);
   const reference = referencePage(data, referenceAbilities, spells);
   const [accent, light, dark] = printTheme(data.fields.className);

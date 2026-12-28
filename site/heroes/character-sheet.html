@@ -194,6 +194,19 @@
   }
   .qr-reference { display: grid; gap: .7mm; text-align: center; color: var(--accent-dark); font-size: 7pt; text-decoration: none; }
   .qr-reference svg { display: block; width: 31mm; height: 31mm; background: white; }
+  .many-ability-groups .reference-row { margin-bottom: .75mm; padding-block: .4mm; }
+  .reference-page { font-family: Arial, sans-serif; font-size: 9pt; }
+  .reference-page.with-spell-link { line-height: 1.14; }
+  .with-spell-link .reference-row { margin-bottom: .85mm; padding-block: .45mm; }
+  .with-spell-link .reference-row p + p { margin-top: .25mm; }
+  .with-spell-link .reference-heading { margin-bottom: 1.5mm; padding-block: 1mm; }
+  .with-spell-link .reference-row:has(.text-list),
+  .with-spell-link .reference-row .text-list { break-inside: auto; }
+  .with-spell-link .reference-row .text-list li { break-inside: avoid; }
+  .spell-link { break-inside: avoid; }
+  .spell-link .qr-reference { display: flex; gap: 3mm; align-items: center; text-align: left; }
+  .spell-link svg { flex: none; }
+  .spell-link .qr-reference span { white-space: normal; overflow-wrap: anywhere; font-size: 8pt; }
   .qr-reference span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .goal-box { font-size: 8.5pt; overflow-wrap: anywhere; }
   .goal-box .sheet-prose { font-size: inherit; }
@@ -286,7 +299,8 @@
   .spell-list .spell-summary { break-inside: avoid; }
   .spell-prep { display: inline-grid; flex: none; place-items: center; width: 3.1mm; height: 3.1mm; border: .2mm solid var(--accent-dark);
     color: var(--accent-dark); border-radius: 50%; font: 750 6.6pt/1 system-ui, sans-serif; }
-  .spell-prep.prepared, .spell-prep.always { background: var(--accent-light); }
+  .spell-summary:not(:has(> .spell-prep)) { grid-template-columns: minmax(0,1fr) auto; }
+  .spell-prep.prepared { background: var(--accent-light); }
   .slot-pips { display: flex; gap: .65mm; flex-wrap: wrap; align-items: center; }
   .round-pip { display: inline-block; flex: none; border: .23mm solid var(--accent-dark); border-radius: 50%; width: 3.15mm; height: 3.15mm; }
   .slot-pips .round-pip { width: 2.65mm; height: 2.65mm; }
@@ -502,7 +516,6 @@
   }
   .extend-abilities .ability-list { columns: 3; }
   .sense-strip { grid-template-columns: 1fr 1fr; }
-  .spell-prep.always { background: var(--accent-dark); color: white; }
   .sheet-icon[aria-label="Реакция"] { width: 1em; height: 1em; vertical-align: -.1em; }
   .action-key { border: .22mm solid black; background: white; text-align: center; padding: .7mm; font-size: 7pt; }
   .action-key .sheet-icon { width: 1em; height: 1em; }
@@ -667,6 +680,7 @@
     <details>
       <summary>Заклинания <span class="entry-count" data-count="spells"></span></summary>
       <div class="body">
+        <div class="fields" id="spell-print-fields"></div>
         <div class="fields" id="magic-fields"></div>
         <p class="hint">Оставь лимит, СЛ или бонус атаки пустыми для автоматического расчёта.</p>
         <details>
@@ -687,7 +701,7 @@
     <details>
       <summary>Атаки <span class="entry-count" data-count="attacks"></span></summary>
       <div class="body">
-        <p class="hint">Оставь попадание пустым для расчёта. Чтобы задать свой бонус или СЛ, введи число или формулу, например <code>=СИЛ + БМ</code>.</p>
+        <p class="hint">Оставь попадание пустым для расчёта. Для бонуса можно ввести формулу, например <code>=СИЛ + БМ</code>. Выбери «Спасбросок цели», чтобы напечатать <code>Сп. ЛОВ</code> или другую характеристику. СЛ останется в редакторе.</p>
         <div class="rows" id="rows-attacks"></div>
         <button type="button" class="add-entry" data-add="attacks">+ Атака</button>
       </div>
@@ -697,12 +711,8 @@
       <div class="body">
         <div class="rows" id="rows-abilities"></div>
         <details class="add-menu" id="ability-menu">
-          <summary>+ Добавить</summary>
-          <div class="body">
-            <button type="button" data-add="abilities">Способность</button>
-            <button type="button" data-add="traits">Черта</button>
-            <button type="button" data-add="maneuvers">Оружейный приём</button>
-          </div>
+          <summary>+ Способность</summary>
+          <div class="body"></div>
         </details>
         <details id="standalone-resources">
           <summary>Отдельные счётчики <span class="entry-count" data-count="resources"></span></summary>
@@ -719,6 +729,10 @@
         <div class="rows" id="rows-artifacts"></div>
         <button type="button" class="add-entry" data-add="artifacts">+ Артефакт</button>
       </div>
+    </details>
+    <details>
+      <summary>Справочник</summary>
+      <div class="body fields" id="reference-layout-fields"></div>
     </details>
     <details id="reference-settings" hidden>
       <summary>Источники для QR-кодов</summary>
@@ -2302,7 +2316,11 @@ const coins = [["gold", "ЗМ", "Золотые"], ["silver", "СМ", "Сере�
 const recoveryOptions = [["", "—"], ["short", "Короткий отдых"], ["long", "Долгий отдых"], ["either", "Короткий или долгий отдых"]];
 const rollOptions = [["", "Без пометки"], ["advantage", "Преимущество"], ["disadvantage", "Помеха"]];
 const rollField = selectField("roll", "Бросок", rollOptions);
-const abilityCategories = [["race", "Раса"], ["trait", "Черты"], ["", "Класс"]];
+const abilityCategories = [
+  ["race", "Раса"], ["", "Класс"], ["subclass", "Подкласс"], ["background", "Предыстория"],
+  ["trait", "Черты"], ["tools", "Инструменты"], ["equipment", "Снаряжение"],
+  ["special", "Особые способности"], ["maneuver", "Оружейные приёмы"]
+];
 const combatTiming = ["Действие", "Бонусное действие", "Реакция"];
 const abilityTiming = [...combatTiming, "Без действия", "Постоянно", "При действии Атака", "При попадании",
   "В начале хода", "В конце хода", "Вне боя", "Зависит от эффекта"];
@@ -2420,6 +2438,9 @@ const groups = {
     ...coins.map(([key, , label]) => intField(key, label + " монеты", 0, 999999)),
     textField("equipment", "Броня и экипировка на герое", { wide: true, max: 500 })
   ],
+  "reference-layout-fields": [
+    selectField("referenceColumns", "Количество столбцов", [["", "2 столбца"], ["3", "3 столбца"]])
+  ],
   "source-fields": references.map(([key, label]) => textField(key, label,
     { max: 600, placeholder: "https://…", inputType: "url" }))
 };
@@ -2429,6 +2450,9 @@ const resourceTargets = [["", "Способности"], ["attacks", "Атаки
 const rowTypes = {
   attacks: { item: "Атака", pinDefault: true, fields: [
     textField("name", "Название"), textField("hit", "Попадание / СЛ", { max: 50 }),
+    selectField("saveAbility", "Спасбросок цели", [
+      ["", "Нет"], ...attributes.map(([key, short, label]) => [key, label + " · Сп. " + short])
+    ]),
     selectField("attackAbility", "Характеристика атаки", attributes.map(([key, , label]) => [key, label])),
     flag("weaponProficiency", "Владеет этим оружием"),
     textField("damage", "Урон", { max: 100, placeholder: "=1к8 + СИЛ | рубящий" }),
@@ -2437,15 +2461,18 @@ const rowTypes = {
   ] },
   abilities: { item: "Способность", pinDefault: true, fields: [
     textField("name", "Название"), selectField("category", "Раздел", abilityCategories),
-    intField("level", "Уровень получения", 1, 20), abilityTimingField,
+    textField("source", "Источник или тип"), intField("level", "Уровень получения", 1, 20), abilityTimingField,
     areaField("summary", "Описание для справочника"),
     textField("uses", "Максимум применений", { placeholder: "3", max: 40 }), textField("reset", "Восстановление", { max: 100 }), pinned
   ] },
   maneuvers: { item: "Приём", pinDefault: true, fields: [
-    textField("name", "Название приёма"), abilityTimingField, areaField("summary", "Описание для справочника"), pinned
+    textField("name", "Название"), selectField("category", "Раздел", abilityCategories),
+    textField("source", "Источник или тип"), intField("level", "Уровень получения", 1, 20), abilityTimingField,
+    areaField("summary", "Описание для справочника"), pinned
   ] },
   traits: { item: "Черта", pinDefault: true, fields: [
-    textField("name", "Название"), textField("source", "Источник или тип"), abilityTimingField,
+    textField("name", "Название"), selectField("category", "Раздел", abilityCategories),
+    textField("source", "Источник или тип"), intField("level", "Уровень получения", 1, 20), abilityTimingField,
     areaField("summary", "Описание для справочника"), pinned
   ] },
   artifacts: { item: "Артефакт", pinDefault: true, fields: [
@@ -2541,6 +2568,9 @@ function normalizeCharacter(source) {
   const result = { id: typeof data.id === "string" && /^[a-z0-9-]{8,120}$/i.test(data.id) ? data.id : newId(),
     fields: {}, attributes: {}, skills: {}, rows: {}, portrait: "" };
   for (const field of Object.values(groups).flat()) result.fields[field.key] = normalizeValue(field, fields[field.key]);
+  if (!result.fields.referenceColumns) delete result.fields.referenceColumns;
+  if (fields.spellReferenceQr === true) result.fields.spellReferenceQr = true;
+  if (fields.printAlwaysOnly !== undefined) result.fields.printAlwaysOnly = fields.printAlwaysOnly === true;
   const magicAbility = identityKey(fields.spellAbility);
   result.fields.spellAbility = Array.from(spellAbilities).find(([name, key]) =>
     [identityKey(name), key, identityKey(attributes.find(([stat]) => stat === key)[1])].includes(magicAbility))?.[0] ?? "";
@@ -2592,6 +2622,11 @@ function normalizeCharacter(source) {
     result.rows[key] = Array.isArray(rows) ? rows.map(raw => {
       const row = key === "resources" ? migrateResource(plain(raw)) : plain(raw);
       const values = Object.fromEntries(type.fields.map(field => [field.key, normalizeValue(field, row[field.key])]));
+      if (abilityRowTypes.includes(key)) {
+        for (const prop of ["source", "category", "level"]) {
+          if (row[prop] === undefined && (key !== "abilities" || prop === "source")) delete values[prop];
+        }
+      }
       if (abilityRowTypes.includes(key) && /^\d{1,9}$/.test(row.order)) values.order = String(row.order);
       if (abilityRowTypes.includes(key) && row.hideInReference !== undefined) {
         values.hideInReference = row.hideInReference === true;
@@ -2601,12 +2636,15 @@ function normalizeCharacter(source) {
         values.requiresAttunement = row.requiresAttunement !== false;
         if (!values.requiresAttunement) values.attuned = false;
       }
-      if (key === "attacks") values.attackAbility ||= "str";
+      if (key === "attacks") {
+        values.attackAbility ||= "str";
+        if (!values.saveAbility) delete values.saveAbility;
+      }
       if ((key === "traits" || key === "maneuvers") && row.pinned === undefined) values.pinned = type.pinDefault;
       if (key === "resources" && row.legacyValue && values.current === "" && values.maximum === "") values.legacyValue = row.legacyValue;
       if (key === "spells" && values.rank === "0") values.preparation = "always";
       return values;
-    }).filter(row => type.fields.some(field => !["carried", "category", "level", "target", "attackAbility", "weaponProficiency"].includes(field.key) && (field.type === "checkbox"
+    }).filter(row => type.fields.some(field => !["carried", "category", "level", "target", "attackAbility", "saveAbility", "weaponProficiency"].includes(field.key) && (field.type === "checkbox"
       ? field.key !== "pinned" && row[field.key] : row[field.key] !== "")) || row.legacyValue) : [];
   }
   if (typeof data.portrait === "string" && data.portrait.length < 500000 &&
@@ -2736,6 +2774,28 @@ function createTimingField(field, value, update) {
   return group;
 }
 
+function setupSpellPrint() {
+  const f = character.fields;
+  const mode = selectField("spellPrintMode", "Заклинания в справочнике", [
+    ["all", "Все описания"], ["always", "Только всегда подготовленные и заговоры"],
+    ["qr", "Ссылка и QR-код вместо описаний"]
+  ]);
+  const url = byId("source-fields").querySelector('[data-field="spellReference"]');
+  url.parentElement.classList.add("wide");
+  url.parentElement.hidden = !f.spellReferenceQr;
+  // Never truncate a pasted URL to a different, apparently valid filter.
+  url.removeAttribute("maxlength");
+  const select = createField({ ...mode, wide: true }, f.spellReferenceQr ? "qr" : f.printAlwaysOnly ? "always" : "all", value => {
+    if (value === "qr") f.spellReferenceQr = true;
+    else {
+      delete f.spellReferenceQr;
+      f.printAlwaysOnly = value === "always";
+    }
+    url.parentElement.hidden = value !== "qr";
+  });
+  byId("spell-print-fields").replaceChildren(select, url.parentElement);
+}
+
 function setupFields() {
   for (const [target, fields] of Object.entries(groups)) {
     byId(target).replaceChildren(...fields.filter(field => !field.legacy).map(field => {
@@ -2757,6 +2817,7 @@ function setupFields() {
       });
     }));
   }
+  setupSpellPrint();
   refreshClassLabels();
   refreshSpecialization();
   byId("legacy-wallet").textContent = character.legacyWallet ? "Прежняя запись кошелька: " + character.legacyWallet : "";
@@ -2852,6 +2913,8 @@ function emptyRow(type) {
 }
 
 const abilityRowTypes = ["abilities", "traits", "maneuvers"];
+// Старые листы задавали раздел черт и приёмов только именем списка.
+const categoryOf = (key, row) => row.category ?? (key === "traits" ? "trait" : key === "maneuvers" ? "maneuver" : "");
 const counterRowTypes = ["attacks", ...abilityRowTypes, "artifacts", "items"];
 const entryCards = new Map();
 const spellDetailFields = new Set(["english", "concentration", "ritual", "verbal", "somatic", "material", "materials"]);
@@ -3072,24 +3135,31 @@ function addRow(key, row) {
   let renamedCounters = null;
   const updateHeading = () => {
     title.textContent = row.name.trim() || (key === "spells" && row.english.trim()) || type.item;
-    meta.textContent = {
-      spells: key === "spells" ? spellRank(row) : "",
-      items: row.carried === "worn" ? "Надето" : "В рюкзаке",
-      abilities: abilityCategories.find(([value]) => value === row.category)?.[1],
-      traits: "Черта", maneuvers: "Оружейный приём",
-      resources: row.maximum ? "Макс. " + row.maximum : ""
-    }[key] || "";
+    meta.textContent = abilityRowTypes.includes(key)
+      ? abilityCategories.find(([id]) => id === categoryOf(key, row))?.[1]
+      : {
+          spells: key === "spells" ? spellRank(row) : "",
+          items: row.carried === "worn" ? "Надето" : "В рюкзаке",
+          resources: row.maximum ? "Макс. " + row.maximum : ""
+        }[key] || "";
     handle.setAttribute("aria-label", "Переместить запись «" + title.textContent + "»");
     entry.querySelector(".remove")?.setAttribute("aria-label", "Удалить запись «" + title.textContent + "»");
   };
   let leveledPreparation = row.rank === "0" ? "" : row.preparation;
   const updateFieldState = () => {
+    if (key === "attacks") {
+      for (const prop of ["attackAbility", "weaponProficiency"]) {
+        fields.querySelector('[data-field="' + prop + '"]').disabled = Boolean(row.saveAbility);
+      }
+    }
     if (key === "artifacts") {
       const check = fields.querySelector('[data-field="attuned"]');
       check.disabled = row.requiresAttunement === false;
       if (check.disabled) check.checked = row.attuned = false;
     }
-    if (key === "abilities") fields.querySelector('[data-field="level"]').disabled = Boolean(row.category);
+    if (abilityRowTypes.includes(key)) {
+      fields.querySelector('[data-field="level"]').disabled = !["", "subclass"].includes(categoryOf(key, row));
+    }
     if (key === "spells") {
       const preparation = fields.querySelector('[data-field="preparation"]');
       preparation.disabled = row.rank === "0";
@@ -3108,7 +3178,7 @@ function addRow(key, row) {
         updateFieldState();
       }));
     }
-    const input = createField(field, row[field.key], value => {
+    const input = createField(field, field.key === "category" ? categoryOf(key, row) : row[field.key], value => {
       if (field.key === "name" && canHaveCounters && renamedCounters === null) {
         const index = editorResourceIndex();
         renamedCounters = character.rows.resources.filter(counter => resourceOwner(index, counter) === row);
@@ -3368,6 +3438,12 @@ const formulaAliases = Object.fromEntries(attributes.flatMap(([key, ru]) => [[ke
 formulaAliases.БМ = formulaAliases.PB = "proficiency";
 
 function evaluateAttack(value, data, hit = false) {
+  if (hit) {
+    const save = value.trim().match(/^(?:сп\.?|спас\.|спасбросок)\s*([а-я]{3})$/iu);
+    if (save && attributes.some(([, short]) => short === save[1].toUpperCase())) {
+      return { text: "Сп. " + save[1].toUpperCase() };
+    }
+  }
   const [raw, ...labels] = value.split("|");
   const wordPattern = /[\p{L}]+/gu;
   const formula = raw.trimStart().startsWith("=") ||
@@ -3446,6 +3522,8 @@ function evaluateAttack(value, data, hit = false) {
 }
 
 function attackHit(row, data) {
+  const save = attributes.find(([key]) => key === row.saveAbility);
+  if (save) return { text: "Сп. " + save[1] };
   if (row.hit.trim()) return evaluateAttack(row.hit, data, true);
   const bonus = modifier(data.attributes[row.attackAbility || "str"].score);
   return {
@@ -3458,10 +3536,10 @@ function refreshAttackCalculations(data) {
     const row = character.rows.attacks[index];
     const hit = attackHit(row, data);
     const damage = evaluateAttack(row.damage, data);
-    entry.querySelector('[data-field="hit"]').placeholder = row.hit.trim() || !hit.text
+    entry.querySelector('[data-field="hit"]').placeholder = row.saveAbility ? "СЛ (не печатается)" : row.hit.trim() || !hit.text
       ? "Бонус, СЛ или формула" : "Авто: " + hit.text;
     entry.querySelector(".attack-calculation").textContent = join(
-      hit.formula && "Попадание: " + (hit.error || hit.text),
+      (row.saveAbility || hit.formula) && "Попадание: " + (hit.error || hit.text),
       damage.formula && "Урон: " + (damage.error || damage.text)
     );
   });
@@ -3479,9 +3557,9 @@ function spellRankBadge(rank) {
   return badge;
 }
 
-function prepMark(status, cantrip) {
-  const label = cantrip ? "Заговор · Всегда подготовлено" : preparationOptions.find(([key]) => key === status)?.[1];
-  const mark = el("span", status === "always" ? "★" : status === "prepared" ? "✓" : "",
+function prepMark(status) {
+  const label = preparationOptions.find(([key]) => key === status)?.[1];
+  const mark = el("span", status === "prepared" ? "✓" : "",
     "spell-prep" + (status ? " " + status : ""));
   mark.setAttribute("aria-label", label);
   mark.title = label;
@@ -3623,7 +3701,8 @@ function spellList(spells, previousRank) {
     const title = row.name || row.english;
     const name = el("span", timedName(title, row.timing));
     name.title = title;
-    item.append(prepMark(row.preparation, row.rank === "0"), name);
+    if (row.preparation !== "always") item.append(prepMark(row.preparation));
+    item.append(name);
     if (row.concentration || row.ritual) {
       const symbols = el("span", undefined, "spell-symbols");
       if (row.concentration) symbols.append(sheetIcon("concentration", { label: "Концентрация" }));
@@ -4144,8 +4223,8 @@ function resourceOwner(index, resource) {
 function entriesWithResources({ rows, fields }) {
   const entries = [
     ...rows.abilities.map(row => ({ ...row, fallback: "Способность", resources: [] })),
-    ...rows.traits.map(row => ({ ...row, category: "trait", fallback: "Черта", resources: [] })),
-    ...rows.maneuvers.map(row => ({ ...row, category: "trait", fallback: "Приём", resources: [] }))
+    ...rows.traits.map(row => ({ ...row, category: categoryOf("traits", row), fallback: "Черта", resources: [] })),
+    ...rows.maneuvers.map(row => ({ ...row, category: categoryOf("maneuvers", row), fallback: "Приём", resources: [] }))
   ];
   const attacks = rows.attacks.map(row => ({ ...row, resources: [] }));
   const artifacts = rows.artifacts.map(row => ({ ...row, resources: [] }));
@@ -4166,13 +4245,14 @@ function entriesWithResources({ rows, fields }) {
     }
   }
   const categoryNames = {
+    subclass: fields.subclass, background: fields.background,
     race: raceLabel(fields.race, fields.gender),
     "": classLabel(fields.className, fields.gender)
   };
   const abilities = abilityCategories.map(([category, label]) => {
     const group = entries.filter(row => row.category === category);
     if (group.some(row => row.order !== undefined)) group.sort(byRowOrder);
-    else if (!category) group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
+    else if (!category || category === "subclass") group.sort((left, right) => Number(left.level || 21) - Number(right.level || 21));
     return [categoryNames[category] || label, group, headingIcons[label] || headingIcons["Способности"]];
   }).filter(([, group]) => group.length);
   return { abilities, attacks, artifacts, items };
@@ -4206,7 +4286,8 @@ function actionColumn(data, entries) {
     const mark = actionSymbol(row.timing || "Действие");
     if (mark) label.append(el("span", mark, "attack-mark"));
     label.append(el("span", row.name));
-    return [label, attackHit(row, data).text, evaluateAttack(row.damage, data).text, row.note];
+    const hit = attackHit(row, data).text;
+    return [label, hit.startsWith("Сп. ") ? hit.replace(" ", "\u00a0") : hit, evaluateAttack(row.damage, data).text, row.note];
   }), [33, 14, 24, 29]);
   attacksTable.classList.add("attack-table");
   const attackRows = Array.from(attacksTable.tBodies[0].rows);
@@ -4491,8 +4572,8 @@ function referenceEntry(title, meta, summary) {
   const row = el("div", undefined, "reference-row");
   const name = el("p");
   name.append(el("strong", title));
+  if (meta) name.append("  ", el("span", meta, "sheet-muted"));
   row.append(name);
-  if (meta) row.append(el("p", meta, "sheet-muted"));
   if (summary) appendTextMarkdown(row, summary);
   return row;
 }
@@ -4513,14 +4594,17 @@ function referencePage(data, abilities, spells) {
     sources.style.setProperty("--source-columns", Math.max(4, sources.childElementCount));
   }
 
-  if (!(sources.childElementCount || abilities.length || rows.artifacts.length || rows.spells.length)) return null;
+  const hasSpells = fields.spellReferenceQr || spells.some(([, ranks]) => ranks.length);
+  if (!(sources.childElementCount || abilities.length || rows.artifacts.length || hasSpells)) return null;
   const page = el("article", undefined, "paper supplement reference-page");
+  if (abilities.length >= 5) page.classList.add("many-ability-groups");
   const header = el("header", undefined, "reference-heading");
   header.append(blockHeading("h2", "Справочник персонажа"));
   page.append(header);
   if (sources.childElementCount) page.append(sources);
 
   const flow = el("div", undefined, "reference-flow");
+  if (fields.referenceColumns === "3") flow.style.columnCount = "3";
   if (abilities.length) {
     const section = bookSection("Способности");
     for (const [label, entries] of abilities) {
@@ -4535,7 +4619,17 @@ function referencePage(data, abilities, spells) {
   if (rows.artifacts.length) flow.append(bookSection("Артефакты", ...rows.artifacts.map(row =>
     referenceEntry(row.name || "Артефакт", "", row.summary))));
 
-  if (rows.spells.length) {
+  if (fields.spellReferenceQr) {
+    page.classList.add("with-spell-link");
+    const link = referenceCode(fields.spellReference, "Заклинания");
+    const section = bookSection("Заклинания");
+    section.classList.add("spell-link");
+    if (link) {
+      link.querySelector("span").textContent = link.href;
+      section.append(link);
+    } else section.append(el("p", "Укажите ссылку на заклинания в редакторе."));
+    flow.append(section);
+  } else if (hasSpells) {
     const section = bookSection("Заклинания");
     for (const [label, ranks] of spells) {
       if (!ranks.length) continue;
@@ -4593,6 +4687,14 @@ function sheetRequirements(data) {
     }
   }
   if (!data.portrait) missing.push({ label: "Портрет", control: byId("portrait") });
+  if (data.fields.spellReferenceQr) {
+    const control = byId("spell-print-fields").querySelector('[data-field="spellReference"]');
+    const url = safeReference(control.value);
+    if (!url || url.href.length > maxReferenceLength || control.value.trim().length > maxReferenceLength) {
+      missing.push({ label: "ссылку на заклинания (HTTP или HTTPS, до " + maxReferenceLength + " символов после кодирования)",
+        control, invalidValue: true });
+    }
+  }
   for (const [key, label] of showReferenceQr ? references : []) {
     const value = data.fields[key];
     const url = safeReference(value);
@@ -4783,7 +4885,7 @@ function renderCharacterSheet(source, sheet, warning = null) {
   const entries = entriesWithResources(data);
   const referenceAbilities = entries.abilities.map(([label, rows]) => [label, rows.filter(row => !row.resourceOnly && !row.hideInReference)])
     .filter(([, rows]) => rows.length);
-  const spells = spellSections(data.rows.spells);
+  const spells = spellSections(data.fields.printAlwaysOnly ? data.rows.spells.filter(row => row.preparation === "always") : data.rows.spells);
   const page = mainPage(data, entries, spells);
   const reference = referencePage(data, referenceAbilities, spells);
   const [accent, light, dark] = printTheme(data.fields.className);
@@ -4988,10 +5090,19 @@ character = last ? structuredClone(last) : blankCharacter();
 fillEditor(!last);
 if (storageError) message("Хранилище браузера недоступно или не прочитано. Используй экспорт и импорт JSON.", true);
 
+for (const [category, label] of abilityCategories) {
+  const button = el("button", label);
+  button.type = "button";
+  button.dataset.add = category === "trait" ? "traits" : category === "maneuver" ? "maneuvers" : "abilities";
+  button.dataset.category = category;
+  byId("ability-menu").querySelector(".body").append(button);
+}
 for (const button of byId("editor").querySelectorAll("[data-add]")) {
   button.addEventListener("click", () => {
-    if (abilityRowTypes.includes(button.dataset.add)) byId("ability-menu").open = false;
-    newEntry(button.dataset.add);
+    const key = button.dataset.add;
+    if (!abilityRowTypes.includes(key)) return newEntry(key);
+    byId("ability-menu").open = false;
+    newEntry(key, { ...emptyRow(rowTypes[key]), category: button.dataset.category });
   });
 }
 byId("library").addEventListener("change", updateLibraryButtons);
